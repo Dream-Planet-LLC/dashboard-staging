@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ListingMedia } from "@/types/listings";
+import { Listing, ListingMedia } from "@/types/listings";
 import { cn } from "@/lib/utils";
 import { DesignIcon } from "./DesignIcon";
 
@@ -10,6 +10,10 @@ export const salesOutlineButton = "inline-flex h-8 items-center justify-center g
 export const salesInput = "h-10 w-full rounded-[10px] border border-[#E2E4E9] bg-white px-3 text-[14px] text-[#111810] shadow-[0_1px_2px_#00000005] outline-none placeholder:text-[#868C98] focus:border-[#F75803] focus:ring-1 focus:ring-[#F75803]";
 export const salesPanel = "rounded-lg border border-[#E4E4E4] bg-white p-4";
 export const money = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(value);
+export const listingPrice = (listing: Listing) => {
+  if (listing.priceMin != null && listing.priceMax != null) return listing.priceMin === listing.priceMax ? money(listing.priceMin) : money(listing.priceMin) + " – " + money(listing.priceMax);
+  return listing.basePrice === null ? "Price not set" : money(listing.basePrice ?? listing.price);
+};
 
 export function SalesBackLink() {
   return <Link href="/listings" className="mb-0.5 flex w-fit items-center gap-2 text-[14px] leading-6 text-[#808080] hover:text-[#111810]"><DesignIcon name="back" size={16} />Back to products</Link>;
@@ -25,8 +29,8 @@ export function SalesSearch({ value, onChange, placeholder = "Search..." }: { va
 }
 
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
-  const colors: Record<string, string> = { ACTIVE: "#2BAC47", ARCHIVED: "#808080", DRAFT: "#A4A4A4", PENDING: "#BF3100", PROCESSING: "#E08503", SHIPPED: "#007BFF", DELIVERED: "#2BAC47", CANCELLED: "#808080", "LOW STOCK": "#E08503", "OUT OF STOCK": "#C83532" };
-  return <span className={cn("inline-flex whitespace-nowrap rounded px-2 py-1 text-[12px] font-medium leading-4 tracking-[0.06em] text-white", className)} style={{ backgroundColor: colors[status] || "#808080" }}>{status}</span>;
+  const colors: Record<string, string> = { ACTIVE: "#2BAC47", ARCHIVED: "#808080", DRAFT: "#A4A4A4", PENDING: "#BF3100", PROCESSING: "#E08503", SHIPPED: "#007BFF", DELIVERED: "#2BAC47", CANCELLED: "#808080", "IN STOCK": "#2BAC47", "LOW STOCK": "#E08503", "OUT OF STOCK": "#C83532" };
+  return <span className={cn("inline-flex whitespace-nowrap rounded px-2 py-1 text-[12px] font-medium leading-4 tracking-[0.06em] text-white", className)} style={{ backgroundColor: colors[status] || "#808080" }}>{status === "ACTIVE" ? "PUBLISHED" : status}</span>;
 }
 
 export function MediaPreview({ media, className, label }: { media?: ListingMedia; className?: string; label: string }) {

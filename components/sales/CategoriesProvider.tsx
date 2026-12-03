@@ -1,59 +1,50 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
-import { categoryProducts, sampleCategories } from "@/mock/categories";
+import { createContext, useCallback, useContext, useState } from "react";
+import { allCategoryListings, catalogApi, catalogErrorMessage } from "@/lib/catalogApi";
 import { Category, CategoryDraft } from "@/types/categories";
-import { Listing } from "@/types/listings";
 import { useListings } from "./ListingsProvider";
 
 type CategoriesContextValue = {
-  categories: Category[];
-  products: Listing[];
-  summary: { categories: number; all: number; published: number; archived: number };
-  saveCategory: (draft: CategoryDraft, id?: string) => Category;
-  archiveCategory: (id: string) => void;
-  deleteCategory: (id: string) => void;
-  removeProduct: (id: string, productId: string) => void;
+  revision: number;
+  saveCategory: (draft: CategoryDraft, id?: string) => Promise<Category>;
+  archiveCategory: (category: Category) => Promise<void>;
+  deleteCategory: (id: string) => Promise<void>;
+  syncProducts: (id: string, productIds: string[]) => Promise<void>;
+  removeProduct: (id: string, productId: string) => Promise<void>;
 };
-
 const CategoriesContext = createContext<CategoriesContextValue | null>(null);
-
 export function CategoriesProvider({ children }: { children: React.ReactNode }) {
-  const { listings } = useListings();
-  const [categories, setCategories] = useState(sampleCategories);
-  const products = [...listings, ...categoryProducts.filter(product => !listings.some(item => item.id === product.id))];
-  const published = categories.filter(category => category.status === "PUBLISHED").length;
-
-  const saveCategory = (draft: CategoryDraft, id?: string) => {
-    const current = categories.find(category => category.id === id);
-    const now = new Date().toISOString();
-    const ids = Array.from(new Set(draft.productIds));
-    const delta = ids.length - (current?.productIds.length || 0);
-    const saved: Category = {
-      id: id || "category-" + crypto.randomUUID(),
-      name: draft.name.trim(), picture: draft.picture, productIds: ids,
-      productCount: Math.max(0, (current?.productCount || 0) + delta),
-      productTabCount: Math.max(0, (current?.productTabCount || 0) + delta),
-      status: current?.status || "PUBLISHED",
-      createdBy: current?.createdBy || "Admin",
-      createdAt: current?.createdAt || now, updatedAt: now,
-      activity: [{ title: current ? "Category updated" : "Category created", date: now }, ...(current?.activity || [])],
-    };
-    setCategories(items => current ? items.map(category => category.id === saved.id ? saved : category) : [...items, saved]);
-    return saved;
+  const { refresh: refreshListings } = useListings();
+  const [revision, setRevision] = useState(0);
+  const refresh = useCallback(() => { setRevision(value => value + 1); refreshListings(); }, [refreshListings]);
+  const saveCategory = async (draft: CategoryDraft, id?: string) => { const saved = await catalogApi.saveCategory(draft, id); refresh(); return saved; };
+  const archiveCategory = async (category: Category) => { await catalogApi.categoryStatus(category.id, category.status === "PUBLISHED" ? "ARCHIVED" : "PUBLISHED"); refresh(); };
+  const deleteCategory = async (id: string) => { await catalogApi.deleteCategory(id); refresh(); };
+  const removeProduct = async (id: string, productId: string) => {
+    const listing = await catalogApi.listing(productId);
+    await catalogApi.assignCategories(productId, (listing.categories ?? []).filter(item => item.id !== id).map(item => item.id));
+    refresh();
   };
-
-  const archiveCategory = (id: string) => setCategories(items => items.map(category => category.id === id ? { ...category, status: category.status === "PUBLISHED" ? "ARCHIVED" : "PUBLISHED", updatedAt: new Date().toISOString(), activity: [{ title: category.status === "PUBLISHED" ? "Category archived" : "Category published", date: new Date().toISOString() }, ...category.activity] } : category));
-  const removeProduct = (id: string, productId: string) => {
-    const category = categories.find(item => item.id === id);
-    if (category) saveCategory({ ...category, productIds: category.productIds.filter(product => product !== productId) }, id);
+  const syncProducts = async (id: string, productIds: string[]) => {
+    const current = await allCategoryListings(id);
+    const before = new Set(current.map(item => item.id));
+    const after = new Set(productIds);
+    const changed = Array.from(new Set([...Array.from(before), ...Array.from(after)])).filter(item => before.has(item) !== after.has(item));
+    let completed = 0;
+    try {
+      for (const productId of changed) {
+        // Read current assignments before replacing the array, preserving other categories.
+        const listing = await catalogApi.listing(productId);
+        const categories = (listing.categories ?? []).filter(item => item.id !== id).map(item => item.id);
+        if (after.has(productId)) categories.push(id);
+        await catalogApi.assignCategories(productId, categories);
+        completed++;
+      }
+    } catch (error) {
+      throw new Error(`${completed ? `${completed} listing assignments were saved. ` : ""}${catalogErrorMessage(error)} Your selection is retained; retry to finish saving.`);
+    } finally { refresh(); }
   };
-
-  return <CategoriesContext.Provider value={{ categories, products, summary: { categories: 51 + categories.length - 7, all: 89 + categories.length - 7, published: 69 + published - 6, archived: 20 + categories.length - published - 1 }, saveCategory, archiveCategory, removeProduct, deleteCategory: id => setCategories(items => items.filter(category => category.id !== id)) }}>{children}</CategoriesContext.Provider>;
+  return <CategoriesContext.Provider value={{ revision, saveCategory, archiveCategory, deleteCategory, syncProducts, removeProduct }}>{children}</CategoriesContext.Provider>;
 }
-
-export function useCategories() {
-  const context = useContext(CategoriesContext);
-  if (!context) throw new Error("useCategories must be used inside CategoriesProvider");
-  return context;
-}
+export function useCategories() { const context = useContext(CategoriesContext); if (!context) throw new Error("useCategories must be used inside CategoriesProvider"); return context; }

@@ -1,6 +1,7 @@
 export type ListingStatus = "ACTIVE" | "ARCHIVED" | "DRAFT";
 
-export type ListingMedia = { url: string; name: string; type: string };
+export type ListingMedia = { url: string; name: string; type: string; sizeBytes?: number; width?: number; height?: number; metadata?: Record<string, unknown> };
+export type ListingCategory = { id: string; name: string; imageUrl: string; status: "PUBLISHED" | "ARCHIVED" };
 export type ListingVariant = {
   id: string;
   size: string;
@@ -8,6 +9,8 @@ export type ListingVariant = {
   price: number;
   stock: number;
   reserved: number;
+  colorName?: string | null;
+  priceOverride?: number | null;
 };
 export type Listing = {
   id: string;
@@ -22,6 +25,15 @@ export type Listing = {
   media: ListingMedia[];
   variants: ListingVariant[];
   activity: { title: string; date: string }[];
+  categories?: ListingCategory[];
+  basePrice?: number | null;
+  priceMin?: number | null;
+  priceMax?: number | null;
+  availableUnits?: number;
+  totalVariants?: number;
+  totalColors?: number;
+  unitsSold?: number;
+  revenue?: number;
 };
 
 export type ListingOrderStatus = "PROCESSING" | "PENDING" | "CANCELLED" | "SHIPPED" | "DELIVERED";

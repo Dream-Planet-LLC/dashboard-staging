@@ -14,4 +14,4 @@ export type Category = {
   activity: { title: string; date: string }[];
 };
 
-export type CategoryDraft = { name: string; picture?: ListingMedia; productIds: string[] };
+export type CategoryDraft = { name: string; picture?: ListingMedia; productIds: string[]; status?: Category["status"] };

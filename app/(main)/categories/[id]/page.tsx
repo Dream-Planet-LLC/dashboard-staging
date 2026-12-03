@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCategories } from "@/components/sales/CategoriesProvider";
+import { catalogApi } from "@/lib/catalogApi";
+import { useCatalogQuery } from "@/hooks/useCatalogQuery";
+import { CatalogRequestState } from "@/components/sales/CatalogRequestState";
 import { CategoryDetail } from "@/components/sales/CategoryDetail";
 
 export default function CategoryDetailPage({ params }: { params: { id: string } }) {
-  const { categories } = useCategories();
-  const category = categories.find(item => item.id === params.id);
-  return category ? <CategoryDetail key={category.id} category={category} /> : <div className="INT400 py-16 text-center"><h1 className="text-xl font-medium">Category not found</h1><Link href="/categories" className="mt-4 inline-block text-[#F75803]">Back to categories</Link></div>;
+  const result = useCatalogQuery("category-" + params.id, signal => catalogApi.category(params.id, signal));
+  return result.data ? <CategoryDetail key={result.data.id} category={result.data} onRefresh={result.reload} /> : <div className="INT400 py-8"><Link href="/categories" className="inline-block text-[#F75803]">Back to categories</Link><CatalogRequestState loading={result.loading} error={result.error} retry={result.reload} skeleton="category-detail" loadingLabel="Loading category…" /></div>;
 }
