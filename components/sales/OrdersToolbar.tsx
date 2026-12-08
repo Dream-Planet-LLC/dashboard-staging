@@ -6,7 +6,7 @@ import { orderStatuses } from "@/types/orders";
 import { orderStatusLabels } from "./OrderStatusBadge";
 import { ReactNode } from "react";
 
-export function OrdersToolbar({ search, onSearch, status, onStatus, category, onCategory, categories, sourceControl }: {
+export function OrdersToolbar({ search, onSearch, status, onStatus, category, onCategory, categories, sourceControl, showCategory = true }: {
   search: string;
   onSearch: (value: string) => void;
   status: string;
@@ -15,6 +15,7 @@ export function OrdersToolbar({ search, onSearch, status, onStatus, category, on
   onCategory: (value: string) => void;
   categories: { value: string; label: string }[];
   sourceControl?: ReactNode;
+  showCategory?: boolean;
 }) {
   return <div className="flex flex-wrap items-center justify-between gap-4">
     <div className="relative w-full sm:w-[240px]">
@@ -27,9 +28,9 @@ export function OrdersToolbar({ search, onSearch, status, onStatus, category, on
         { value: "all", label: "All Status" },
         ...orderStatuses.map(value => ({ value, label: orderStatusLabels[value] })),
       ]} />
-      <SalesSelect value={category} onChange={onCategory} label="Filter orders by category" className="w-[130px]" iconNamespace="orders" options={[
+      {showCategory && <SalesSelect value={category} onChange={onCategory} label="Filter orders by category" className="w-[130px]" iconNamespace="orders" options={[
         { value: "all", label: "All Categories" }, ...categories,
-      ]} />
+      ]} />}
     </div>
   </div>;
 }

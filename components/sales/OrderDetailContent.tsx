@@ -54,9 +54,48 @@ export function OrderDetailContent({ orderId, onUpdated }: { orderId: string; on
   return <FulfillmentOrderContent view={view} />;
 }
 
+function OrderItemsSummary({ order, currency }: { order: OrderDetail; currency: string }) {
+  return <section className="space-y-4"><h3 className="font-medium text-[#808080]">Item Summary</h3>{order.items.map(item => <article key={item.id} className="space-y-2 border-b border-[#F1F1F1] pb-4">
+    <div className="flex items-start gap-3">
+      {(item.image || item.cover_image) && <img src={item.image || item.cover_image || undefined} alt={item.item_title} className="h-12 w-12 shrink-0 rounded-sm object-cover" />}
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="font-medium">{item.item_title}</p>
+        <p className="text-xs text-[#808080]">{[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(" · ")}</p>
+        <dl className="flex flex-wrap gap-x-5 gap-y-1"><div><dt className="text-xs text-[#808080]">Unit price</dt><dd>{orderMoney(orderNumber(item.unit_price), currency)}</dd></div><div><dt className="text-xs text-[#808080]">Line total</dt><dd>{orderMoney(orderNumber(item.line_total ?? (orderNumber(item.unit_price) === null ? null : Number(item.unit_price) * item.quantity)), currency)}</dd></div></dl>
+        {item.creator_id != null ? <p><Link className="text-xs text-[#F75803]" href={`/sellersstore/${item.creator_id}`}>Seller store #{item.creator_id}</Link></p> : order.fulfillment_source !== "dreamplanet" && <p className="text-xs text-[#808080]">Seller unavailable</p>}
+        {item.store_item_id != null && <p className="text-xs text-[#808080]">Store product #{item.store_item_id} · Purchased line #{item.id}</p>}
+        {item.variant_id && <p className="break-all text-xs text-[#808080]">Variant: {item.variant_id}</p>}
+        {item.status && <OrderStatusBadge status={item.status} variant="third-party" />}
+        {item.fulfillment_snapshot?.catalog_listing_id && <Link className="text-xs text-[#F75803]" href={`/listings/${item.fulfillment_snapshot.catalog_listing_id}`}>View source listing</Link>}
+      </div>
+    </div>
+    {[item.fulfillment_snapshot?.print_artwork_image, item.fulfillment_snapshot?.product_mockup_image].filter((url): url is string => !!url && /^https?:\/\//i.test(url)).map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs text-[#F75803]"><img src={url} alt={index === 0 ? "Purchased artwork" : "Product mockup"} className="h-16 w-16 rounded object-contain" />Open artwork / mockup</a>)}
+  </article>)}</section>;
+}
+
+function OrderDeliverySummary({ order }: { order: OrderDetail }) {
+  const address = order.shipping_info;
+  const name = address?.contact_name || [address?.first_name, address?.last_name].filter(Boolean).join(" ");
+  return <section className="space-y-2"><h3 className="font-medium text-[#808080]">Customer and delivery</h3>{order.user_id != null && <p>Customer #{order.user_id}</p>}{name && <p>{name}</p>}<p>{addressText(address) || "Delivery address not available."}</p>{address?.phone_number && <p>{address.phone_number}</p>}{address?.email && <p className="break-all">{address.email}</p>}</section>;
+}
+
+function OrderProviderTracking({ order }: { order: OrderDetail }) {
+  const trackingNumber = order.tracking?.tracking_number || order.tracking_number;
+  const trackingUrl = order.tracking?.tracking_url || order.tracking_url;
+  const sourceLabel = { creator: "Creator", printful: "Printful", digital: "Digital delivery", dreamplanet: "DreamPlanet" }[order.fulfillment_source];
+  return <section className="space-y-2"><h3 className="font-medium text-[#808080]">Fulfillment and tracking</h3><p>Fulfilled by {sourceLabel}</p>
+    {order.fulfillment_provider && <p>Provider: {order.fulfillment_provider}</p>}
+    {order.fulfillment_status && <p>Provider status: {order.fulfillment_status.replace(/_/g, " ")}</p>}
+    {order.fulfillment_order_id != null && <p className="break-all">Provider order: {order.fulfillment_order_id}</p>}
+    {trackingNumber && <p className="break-all">Tracking number: {trackingNumber}</p>}
+    {trackingUrl && /^https?:\/\//i.test(trackingUrl) && <a href={trackingUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-[#F75803] underline">Track order</a>}
+  </section>;
+}
+
 export function FulfillmentOrderContent({ view, shippingGroupId }: { view: FulfillmentOrderView; shippingGroupId?: number }) {
   const [tab, setTab] = useState("Details");
   const order = view.data;
+  const external = order?.fulfillment_source !== "dreamplanet";
   const currency = order?.shipment_groups[0]?.currency || "USD";
   const shippingGroup = order?.shipment_groups.find(group => group.id === shippingGroupId);
   return <div className="INT400 min-w-0 space-y-5 text-[14px] leading-6 text-[#111810]">
@@ -66,15 +105,17 @@ export function FulfillmentOrderContent({ view, shippingGroupId }: { view: Fulfi
       <header className="space-y-2"><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-medium">Order #{order.id}</h2><OrderStatusBadge status={order.status} /><button type="button" onClick={view.reload} disabled={view.busy} className={salesOutlineButton}>Reload order</button></div><p className="text-[#808080]">Placed {orderDate(order.createdAt)} · Payment {order.payment_status || "not available"}</p></header>
       {order.requires_shipping_fee_approval && <div role="status" className="rounded-lg bg-[#FFEEE6] p-4 text-[#7E2D02]"><p>Waiting for buyer approval of the shipping-fee increase.</p>{order.order_approvals.map(approval => <p key={approval.id} className="text-xs">Approval #{approval.id}: {approval.status || "pending"}{approval.additional_amount != null && ` · ${orderMoney(orderNumber(approval.additional_amount), currency)}`}{approval.expires_at && ` · Expires ${approval.expires_at}`}</p>)}</div>}
       {shippingGroupId != null ? shippingGroup ? <><ShipmentControls order={order} group={shippingGroup} view={view} />{order.fulfillment_source === "dreamplanet" && shippingGroup.fulfillment_source === "dreamplanet" ? <ShipmentBooking key={shippingGroup.id} order={order} shipment={shippingGroup} view={view} /> : <p>This order source is read-only.</p>}</> : <p role="alert">This shipment does not belong to the selected order.</p> : <>
-        <div role="tablist" aria-label="Order details view" className="flex gap-3 border-b border-[#E4E4E4]">{["Details", "Timeline", "Activity"].map(value => <button type="button" role="tab" key={value} aria-selected={tab === value} onClick={() => setTab(value)} className={cn("border-b px-1 pb-3", tab === value ? "border-[#F75803] text-[#111810]" : "border-transparent text-[#808080]")}>{value}</button>)}</div>
+        <div role="tablist" aria-label="Order details view" className="flex gap-3 border-b border-[#E4E4E4]">{(external ? ["Details", "Timeline"] : ["Details", "Timeline", "Activity"]).map(value => <button type="button" role="tab" key={value} aria-selected={tab === value} onClick={() => setTab(value)} className={cn("border-b px-1 pb-3", tab === value ? "border-[#F75803] text-[#111810]" : "border-transparent text-[#808080]")}>{value}</button>)}</div>
         {tab === "Details" && <>
-          <section className="space-y-4"><h3 className="font-medium text-[#808080]">Item Summary</h3>{order.items.map(item => <article key={item.id} className="space-y-2 border-b border-[#F1F1F1] pb-4"><div className="flex items-start gap-3">{(item.image || item.cover_image) && <img src={item.image || item.cover_image} alt={item.item_title} className="h-12 w-12 shrink-0 rounded-sm object-cover" />}<div className="min-w-0 flex-1"><p className="font-medium">{item.item_title}</p><p className="text-xs text-[#808080]">{[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(" · ")}</p><p>{orderMoney(orderNumber(item.line_total ?? (orderNumber(item.unit_price) === null ? null : Number(item.unit_price) * item.quantity)), currency)}</p>{item.fulfillment_snapshot?.catalog_listing_id && <Link className="text-xs text-[#F75803]" href={`/listings/${item.fulfillment_snapshot.catalog_listing_id}`}>View source listing</Link>}</div></div>{[item.fulfillment_snapshot?.print_artwork_image, item.fulfillment_snapshot?.product_mockup_image].filter((url): url is string => !!url && /^https?:\/\//i.test(url)).map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs text-[#F75803]"><img src={url} alt={index === 0 ? "Purchased artwork" : "Product mockup"} className="h-16 w-16 rounded object-contain" />Open artwork / mockup</a>)}</article>)}</section>
+          <OrderItemsSummary order={order} currency={currency} />
           <section><h3 className="mb-3 font-medium text-[#808080]">Payment summary</h3><dl className="space-y-2">{[{ name: "Subtotal", value: order.payment_summary?.subtotal }, { name: "Checkout shipping", value: order.payment_summary?.checkout_shipping_fee }, { name: "Current shipping", value: order.payment_summary?.current_shipping_fee }, { name: "Service fee", value: order.payment_summary?.service_fee }, { name: "Cashback", value: order.payment_summary?.cashback }, { name: "Total paid", value: order.payment_summary?.total_paid }].map(line => <div key={line.name} className="flex justify-between gap-3"><dt className="text-[#808080]">{line.name}</dt><dd>{orderMoney(orderNumber(line.value), currency)}</dd></div>)}</dl><p className="mt-2 text-xs text-[#808080]">{order.payment_method || "Payment method not available"}</p></section>
-          <section className="space-y-4"><h3 className="font-medium text-[#808080]">Shipments</h3>{order.shipment_groups.map(group => <article key={group.id} className="space-y-3 rounded-lg border border-[#E4E4E4] p-4"><p className="font-medium">Shipment #{group.id} · {(group.status || "").replace(/_/g, " ")}</p>{group.ready_at && <p className="text-xs text-[#808080]">Ready {orderDate(group.ready_at)}</p>}<p>Pickup: {addressText(group.pickup_address_snapshot) || "Not available"}</p><p>Ship to: {addressText(group.delivery_address_snapshot) || "Not available"}</p>{group.delivery_address_snapshot?.phone_number && <p>{group.delivery_address_snapshot.phone_number}</p>}{group.courier?.name && <p>Courier: {group.courier.name}</p>}{group.external_tracking_number && <p>Tracking: {group.external_tracking_number}</p>}{[{ url: group.external_tracking_url, label: "Track shipment" }, { url: group.external_label_url, label: "Shipping label" }].filter(link => link.url && /^https?:\/\//i.test(link.url)).map(link => <a key={link.label} href={link.url!} target="_blank" rel="noopener noreferrer" className="mr-3 text-[#F75803] underline">{link.label}</a>)}<ShipmentControls order={order} group={group} view={view} /></article>)}</section>
+          <OrderDeliverySummary order={order} />
+          {external && <OrderProviderTracking order={order} />}
+          {order.shipment_groups.length > 0 && <section className="space-y-4"><h3 className="font-medium text-[#808080]">Shipments</h3>{order.shipment_groups.map(group => <article key={group.id} className="space-y-3 rounded-lg border border-[#E4E4E4] p-4"><p className="font-medium">Shipment #{group.id} · {(group.status || "").replace(/_/g, " ")}</p>{group.ready_at && <p className="text-xs text-[#808080]">Ready {orderDate(group.ready_at)}</p>}<p>Pickup: {addressText(group.pickup_address_snapshot) || "Not available"}</p><p>Ship to: {addressText(group.delivery_address_snapshot) || "Not available"}</p>{group.delivery_address_snapshot?.phone_number && <p>{group.delivery_address_snapshot.phone_number}</p>}{group.courier?.name && <p>Courier: {group.courier.name}</p>}{group.external_tracking_number && <p>Tracking: {group.external_tracking_number}</p>}{[{ url: group.external_tracking_url, label: "Track shipment" }, { url: group.external_label_url, label: "Shipping label" }].filter(link => link.url && /^https?:\/\//i.test(link.url)).map(link => <a key={link.label} href={link.url!} target="_blank" rel="noopener noreferrer" className="mr-3 text-[#F75803] underline">{link.label}</a>)}<ShipmentControls order={order} group={group} view={view} /></article>)}</section>}
           <section><h3 className="mb-3 font-medium text-[#808080]">Refunds</h3>{order.refunds.map(refund => <article key={refund.id} className="mb-3 rounded-lg border p-3"><p>{orderMoney(orderNumber(refund.amount), refund.currency)} · {refund.method || "No payment refund"} · {refund.status}</p>{refund.reason && <p className="text-[#808080]">{refund.reason}</p>}</article>)}{!order.refunds.length && <p className="text-[#808080]">No refunds recorded.</p>}{order.status === "cancelled" && (orderNumber(order.payment_summary.total_paid) || 0) > 0 && order.fulfillment_source === "dreamplanet" && <p className="mt-3 text-xs text-[#808080]">Paid source stock is not restocked automatically. Review reusable units in the source listing inventory.</p>}</section>
         </>}
         {tab === "Timeline" && <section className="space-y-4"><p className="text-[#808080]">Current milestone: {(order.current_milestone || order.tracking?.current_milestone || "Not available").replace(/_/g, " ")}</p>{order.tracking?.production_estimate && <p>Preparation: {order.tracking.production_estimate.min_days}–{order.tracking.production_estimate.max_days} calendar days</p>}{order.tracking?.delivery_estimate && <p>Delivery estimate: {order.tracking.delivery_estimate.min_days}–{order.tracking.delivery_estimate.max_days} days</p>}<SalesTimeline items={(order.tracking?.milestones || []).map(event => ({ title: `${event.milestone.replace(/_/g, " ")} · ${event.source}${event.is_inferred ? " (inferred)" : ""}`, date: event.occurred_at }))} />{!order.tracking?.milestones?.length && <p className="text-[#808080]">No milestones recorded.</p>}</section>}
-        {tab === "Activity" && <OrderActivityTab key={order.id} orderId={String(order.id)} />}
+        {tab === "Activity" && !external && <OrderActivityTab key={order.id} orderId={String(order.id)} />}
       </>}
     </>}
   </div>;

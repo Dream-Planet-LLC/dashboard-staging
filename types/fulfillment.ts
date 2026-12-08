@@ -10,8 +10,9 @@ export type ShipmentGroup = OrderShipment & {
 };
 export type OrderDetail = {
   id: number; status: string; fulfillment_source: OrderSource; createdAt: string; current_milestone?: string;
-  payment_status?: string; payment_method?: string; shipping_info?: AddressSnapshot; tracking_url?: string | null; tracking_number?: string | null;
-  items: { id: number; item_title: string; quantity: number; size?: string | null; color?: string | null; unit_price: OrderMoney; line_total?: OrderMoney; image?: string; cover_image?: string;
+  user_id?: number; payment_status?: string; payment_method?: string; shipping_info?: AddressSnapshot | null; tracking_url?: string | null; tracking_number?: string | null;
+  fulfillment_provider?: string | null; fulfillment_status?: string | null; fulfillment_order_id?: string | number | null;
+  items: { id: number; creator_id?: number | null; store_item_id?: number | null; variant_id?: string | null; status?: string; item_title: string; quantity: number; size?: string | null; color?: string | null; unit_price: OrderMoney; line_total?: OrderMoney; image?: string | null; cover_image?: string | null;
     fulfillment_snapshot?: { catalog_listing_id?: number; catalog_variant_id?: string; print_artwork_image?: string | null; product_mockup_image?: string | null; image?: string; categories?: { id: number; name: string }[] } }[];
   shipment_groups: ShipmentGroup[]; allowed_actions: string[];
   tracking: { current_milestone?: string; milestones: { id: number; milestone: string; occurred_at: string; source: string; is_inferred: boolean }[];

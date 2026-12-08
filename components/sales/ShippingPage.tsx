@@ -10,7 +10,8 @@ import { addressText, orderMoney, orderNumber } from "@/lib/ordersApi";
 import { OrderStatus, orderStatuses } from "@/types/orders";
 import { PageTitle, PageSubtitle } from "@/components/PageHeading";
 import { FulfillmentOrderContent } from "./OrderDetailContent";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge, orderStatusLabels } from "./OrderStatusBadge";
+import { SalesSelect } from "./SalesSelect";
 import { CatalogRequestState } from "./CatalogRequestState";
 import { OrdersPagination } from "./OrdersPagination";
 import { salesInput, salesOutlineButton } from "./SalesPrimitives";
@@ -23,7 +24,10 @@ function ShipmentQueue({ initialOrderId = "" }: { initialOrderId?: string }) {
   const result = useCatalogQuery(`shipment-queue-${page}-${status}-${search}`, signal => fulfillmentApi.queue({ page, status, ...(search ? { orderId: search } : {}) }, signal));
   return <div className="INT400 space-y-6 pb-10 text-[14px] leading-6 text-[#111810]">
     <header><PageTitle>Shipping</PageTitle><PageSubtitle>Manage order shipments and delivery.</PageSubtitle></header>
-    <div className="flex flex-wrap gap-3"><label><span className="mb-1 block text-xs text-[#808080]">Order ID</span><input aria-label="Filter shipments by order ID" inputMode="numeric" value={orderId} onChange={event => { setOrderId(event.target.value); setPage(1); }} placeholder="All orders" className={salesInput} /></label><label><span className="mb-1 block text-xs text-[#808080]">Status</span><select aria-label="Shipment status filter" value={status} onChange={event => { setStatus(event.target.value as "all" | OrderStatus); setPage(1); }} className={salesInput}><option value="all">All status</option>{orderStatuses.map(value => <option key={value} value={value}>{value.replace(/_/g, " ")}</option>)}</select></label></div>
+    <div className="flex flex-wrap gap-3">
+      <label><span className="mb-1 block text-xs text-[#808080]">Order ID</span><input aria-label="Filter shipments by order ID" inputMode="numeric" value={orderId} onChange={event => { setOrderId(event.target.value); setPage(1); }} placeholder="All orders" className={salesInput} /></label>
+      <div className="w-full sm:w-[200px]"><label htmlFor="shipment-status-filter" className="mb-1 block text-xs text-[#808080]">Status</label><SalesSelect id="shipment-status-filter" label="Shipment status filter" value={status} onChange={value => { setStatus(value as "all" | OrderStatus); setPage(1); }} compact tone="brand" iconNamespace="orders" className={`${salesInput} data-[state=open]:border-[#F75803]`} menuClassName="rounded-xl p-1.5 shadow-lg" options={[{ value: "all", label: "All statuses" }, ...orderStatuses.map(value => ({ value, label: orderStatusLabels[value] }))]} /></div>
+    </div>
     <CatalogRequestState loading={result.loading} error={result.error} retry={result.reload} loadingLabel="Loading shipments…" />
     {!result.loading && !result.error && <div className="space-y-4">{result.data?.docs.map(shipment => <article key={shipment.id} className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-[#E4E4E4] p-4"><div className="min-w-0 space-y-1"><p className="font-medium">Order #{shipment.order_id} · Shipment #{shipment.id}</p><OrderStatusBadge status={shipment.order_status || shipment.status || ""} /><p className="text-xs text-[#808080]">{shipment.items_snapshot?.map(item => item.title).join(", ")}</p><p className="text-xs text-[#808080]">{addressText(shipment.delivery_address_snapshot)}</p></div><div className="flex flex-wrap gap-2"><Link href={`/orders/${shipment.order_id}`} className={salesOutlineButton}>View order</Link><Link href={`/shipping?order_id=${shipment.order_id}&shipment_group_id=${shipment.id}`} className={salesOutlineButton}>Open shipment</Link></div></article>)}{!result.data?.docs.length && <p className="py-10 text-center text-[#808080]">No shipments match your filters.</p>}</div>}
     {result.data && !result.loading && !result.error && <OrdersPagination page={result.data.page} pageSize={result.data.limit} total={result.data.totalDocs} hasPrevious={result.data.hasPrevPage} hasNext={result.data.hasNextPage} onChange={setPage} />}

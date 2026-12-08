@@ -28,9 +28,12 @@ const handover = (type: HandoverType) => { if (type !== "pickup" && type !== "dr
 const required = (value: string, label: string) => { if (!value.trim()) throw new OrdersError(`${label} is required.`, 400); return value.trim(); };
 export const fulfillmentApi = {
   async detail(orderId: string | number, signal?: AbortSignal) {
-    const data = await post<OrderDetail>("orders/get-by-id", { order_id: id(orderId) }, signal);
-    if (!Array.isArray(data.items) || !Array.isArray(data.shipment_groups) || !Array.isArray(data.allowed_actions) || !data.payment_summary || !Array.isArray(data.tracking?.milestones) || !Array.isArray(data.refunds) || !Array.isArray(data.order_approvals)) throw new OrdersError("The server returned incomplete order details.");
-    return data;
+    const data = await post<Omit<OrderDetail, "shipment_groups"> & { shipment_groups?: ShipmentGroup[] | null }>("orders/get-by-id", { order_id: id(orderId) }, signal);
+    // Third-party providers can fulfill directly without a local shipment group.
+    const external = ["creator", "printful", "digital"].includes(data.fulfillment_source);
+    const groups = external && data.shipment_groups == null ? [] : data.shipment_groups;
+    if (!Array.isArray(data.items) || !Array.isArray(groups) || !Array.isArray(data.allowed_actions) || !data.payment_summary || !Array.isArray(data.tracking?.milestones) || !Array.isArray(data.refunds) || !Array.isArray(data.order_approvals)) throw new OrdersError("The server returned incomplete order details.");
+    return { ...data, shipment_groups: groups };
   },
   async queue(filters: { page?: number; perPage?: number; orderId?: string | number; status?: "all" | OrderStatus } = {}, signal?: AbortSignal) {
     if (filters.status && filters.status !== "all" && !orderStatuses.includes(filters.status)) throw new OrdersError("Order status is invalid.", 400);

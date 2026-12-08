@@ -10,7 +10,6 @@ import {
   DrawerTitle,
   DrawerClose,
 } from "@/components/ui/drawer";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { Cdown, Cright } from "@/svg";
@@ -19,10 +18,10 @@ import { OrdersViewProps } from "@/hooks/useOrdersDashboard";
 import { orderMoney as formatCurrency } from "@/lib/ordersApi";
 import { OrdersToolbar } from "./OrdersToolbar";
 import { OrdersPagination } from "./OrdersPagination";
-import { SalesSelect } from "./SalesSelect";
 import { CatalogRequestState } from "./CatalogRequestState";
 import { OrderStatusBadge, orderStatusLabel } from "./OrderStatusBadge";
-import { OrderShipmentDetails } from "./OrderShipmentDetails";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
 
 // ────────────────────────────────────────────────
 // Types
@@ -64,21 +63,18 @@ const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error,
     setDrawerOpen(true);
   };
 
-  const getPaymentSummary = (order: Order) => {
-    const fees = order.orderFees?.fees || [];
-    const subtotal = order.paymentSummary.subtotal;
-    const shipping = order.paymentSummary.shippingFee;
-    const totalPaid = order.paymentSummary.totalPaid;
-    return { fees, subtotal, shipping, totalPaid };
-  };
-
   const hasFilters = filters.search.trim() !== "" || filters.status !== "all" || filters.category !== "all";
 
   return (
     <div className="space-y-4">
+      <Tabs value={source} onValueChange={onSource}>
+        <TabsList aria-label="Third-party fulfillment source" className="flex h-auto w-fit max-w-full flex-wrap justify-start gap-1 rounded-lg bg-[#F7F7F7] p-1">
+          {[{ value: "creator", label: "Creator-delivered" }, { value: "printful", label: "Printful-delivered" }, { value: "digital", label: "Digital" }].map(item => <TabsTrigger key={item.value} value={item.value} className={cn("rounded-md px-3 py-2 text-[14px] text-[#808080] data-[state=active]:bg-white data-[state=active]:text-[#F75803] data-[state=active]:shadow-sm")}>{item.label}</TabsTrigger>)}
+        </TabsList>
+      </Tabs>
       {/* Custom Orders Table */}
       <section aria-label="Third-party order list" className="rounded border border-[#E4E4E4] bg-white p-4">
-        <OrdersToolbar search={filters.search} onSearch={value => onFilter("search", value)} status={filters.status} onStatus={value => onFilter("status", value)} category={filters.category} onCategory={value => onFilter("category", value)} categories={categories} sourceControl={<SalesSelect value={source} onChange={onSource} label="Third-party order source" iconNamespace="orders" options={[{ value: "creator", label: "Creator" }, { value: "printful", label: "Printful" }, { value: "digital", label: "Digital" }]} />} />
+        <OrdersToolbar search={filters.search} onSearch={value => onFilter("search", value)} status={filters.status} onStatus={value => onFilter("status", value)} category={filters.category} onCategory={value => onFilter("category", value)} categories={categories} showCategory={false} />
         <div className="mt-5 overflow-x-auto" aria-busy={loading}>
         <table aria-label="Third-party orders" className="w-full min-w-[800px] border-b border-[#F1F1F1] ">
           <thead className="">
@@ -185,19 +181,18 @@ const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error,
                               </div>
                             )}
                           </div>
-                          <span className="text-[#5B5B5B] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
-                            {item.name}
-                          </span>
+                          <div className="text-[#5B5B5B] INT400 text-[14px] leading-[20px] tracking-[-1.8%]"><p>{item.name}</p>{item.quantity != null && <p className="text-xs text-[#808080]">Qty {item.quantity}</p>}</div>
                         </div>
                       </td>
                       <td className="py-3 px-4">
                         <span className="text-[#5B5B5B] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
                       {formatCurrency(item.price, order.currency)}
                         </span>
+                        <p className="text-xs text-[#808080]">Line total</p>
                       </td>
                       <td className="py-3 px-4">
                         <span className="text-[#5B5B5B] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
-                          {item.creator}
+                          {item.creator ? `@${item.creator.replace(/^@/, "")}` : "Seller unavailable"}
                         </span>
                       </td>
                       <td className="py-3 px-4" >
@@ -231,8 +226,8 @@ const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error,
       {/* Order Details Drawer */}
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} direction="right">
         <DrawerContent className="h-full max-w-[450px] w-full ml-auto bg-white text-black md:rounded-tl-lg rounded-tl-none rounded-tr-none rounded-bl-none rounded-br-none [&>div:first-child]:hidden overflow-x-hidden">
-          <div className="flex flex-col h-full w-full">
-            <DrawerHeader className="px-[24px] py-[32px]">
+          <div className="flex min-h-0 flex-col h-full w-full">
+            <DrawerHeader className="shrink-0 px-[24px] py-[32px]">
               <div className="flex items-center justify-between">
                 <DrawerTitle className="INT500 font-medium text-[20px] leading-[28px] text-[#111810]">
                   Order Details
@@ -250,7 +245,7 @@ const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error,
               </div>
             </DrawerHeader>
 
-            <div className="flex-1 overflow-y-auto relative">
+            <div className="relative min-h-0 flex-1 overflow-y-auto border-t border-[#F1F1F1] p-6">
               {selectedOrder && <OrderDetailContent key={selectedOrder.id} orderId={selectedOrder.id} onUpdated={reload} />}
             </div>
           </div>

@@ -21,9 +21,9 @@ const initialFilters = (): OrderFilters => ({ search: "", status: "all", categor
 export function useOrdersDashboard() {
   const [tab, setTab] = useState("platform");
   const [thirdPartySource, setThirdPartySource] = useState<ThirdPartySource>("creator");
-  const [filtersByTab, setFiltersByTab] = useState<Record<string, OrderFilters>>({ platform: initialFilters(), "third-party": initialFilters() });
+  const [filtersBySource, setFiltersBySource] = useState<Record<OrderSource, OrderFilters>>({ dreamplanet: initialFilters(), creator: initialFilters(), printful: initialFilters(), digital: initialFilters() });
   const source: OrderSource = tab === "platform" ? "dreamplanet" : thirdPartySource;
-  const filters = filtersByTab[tab];
+  const filters = filtersBySource[source];
   const [debounced, setDebounced] = useState({ source, search: filters.search.trim() });
   useEffect(() => {
     const timer = setTimeout(() => setDebounced({ source, search: filters.search.trim() }), 300);
@@ -47,17 +47,18 @@ export function useOrdersDashboard() {
   }, [query.data, source]);
   const categories = { ...historicalCategories };
   categoryQuery.data?.forEach(category => { categories[category.id] = category.name; });
-  const onFilter: OrdersViewProps["onFilter"] = (field, value) => setFiltersByTab(previous => ({ ...previous, [tab]: { ...previous[tab], [field]: value, page: 1 } }));
-  const onPage = (page: number) => setFiltersByTab(previous => ({ ...previous, [tab]: { ...previous[tab], page } }));
+  const onFilter: OrdersViewProps["onFilter"] = (field, value) => setFiltersBySource(previous => ({ ...previous, [source]: { ...previous[source], [field]: value, page: 1 } }));
+  const onPage = (page: number) => setFiltersBySource(previous => ({ ...previous, [source]: { ...previous[source], page } }));
   // Concurrent deletions can leave the requested page beyond the backend's last page.
   useEffect(() => {
     if (query.data && query.data.page > Math.max(1, query.data.totalPages)) {
-      setFiltersByTab(previous => ({ ...previous, [tab]: { ...previous[tab], page: Math.max(1, query.data!.totalPages) } }));
+      setFiltersBySource(previous => ({ ...previous, [source]: { ...previous[source], page: Math.max(1, query.data!.totalPages) } }));
     }
-  }, [query.data, tab]);
+  }, [query.data, source]);
   const onSource = (value: string) => {
-    setThirdPartySource(value as ThirdPartySource);
-    setFiltersByTab(previous => ({ ...previous, "third-party": { ...previous["third-party"], page: 1 } }));
+    if (value !== "creator" && value !== "printful" && value !== "digital") return;
+    setThirdPartySource(value);
+    setFiltersBySource(previous => ({ ...previous, [value]: { ...previous[value], page: 1 } }));
   };
   const view: OrdersViewProps = { filters, onFilter, onPage, categories: Object.entries(categories).map(([value, label]) => ({ value, label })), ...query };
   return { tab, setTab, source, thirdPartySource, onSource, statistics: query.data?.statistics ?? statisticsBySource[source], platformTotal: statisticsBySource.dreamplanet?.total_orders, view, categoryQuery };

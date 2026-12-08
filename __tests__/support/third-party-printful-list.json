@@ -1,0 +1,149 @@
+{
+  "error": false,
+  "message": "",
+  "response": {
+    "docs": [
+      {
+        "order_id": 2,
+        "amount_spent": 68.5,
+        "no_of_stores_ordered_from": 2,
+        "items_status_summary": "0/2 delivered",
+        "date": "2026-12-08T17:13:19.338437+01:00",
+        "buyer": {
+          "name": "Test Buyer",
+          "image": null,
+          "username": "buyer",
+          "subscription_type": null,
+          "verification_type": null
+        },
+        "shipping_address": {
+          "city": "Lagos",
+          "email": "buyer@example.com",
+          "address1": "20 Test Street",
+          "zip_code": "100001",
+          "last_name": "Buyer",
+          "first_name": "Test",
+          "state_code": "LA",
+          "contact_name": "Test Buyer",
+          "country_code": "NG",
+          "phone_number": "+2348000000000"
+        },
+        "items": [
+          {
+            "image": "https://example.com/cap.jpg",
+            "name": "Sample Cap",
+            "amount": 15,
+            "creator_username": "creator-two",
+            "status": "processing",
+            "date_ordered": "2026-12-08T17:13:19.339057+01:00",
+            "category": null,
+            "catalog_listing_id": null,
+            "catalog_variant_id": null,
+            "quantity": 1
+          },
+          {
+            "image": "https://example.com/shirt.jpg",
+            "name": "Sample T-shirt",
+            "amount": 40,
+            "creator_username": "creator-one",
+            "status": "processing",
+            "date_ordered": "2026-12-08T17:13:19.338782+01:00",
+            "category": null,
+            "catalog_listing_id": null,
+            "catalog_variant_id": null,
+            "quantity": 2
+          }
+        ],
+        "payment_summary": {
+          "subtotal": 55,
+          "shipping_fee": 8,
+          "total_paid": 68.5
+        },
+        "fulfillment_source": "printful",
+        "status": "processing",
+        "order": {
+          "id": 2,
+          "paid_at": "2026-12-08T17:13:19.338437+01:00",
+          "user_id": 1,
+          "subtotal": 55,
+          "createdAt": "2026-12-08T17:13:19.338437+01:00",
+          "hire_info": null,
+          "updatedAt": "2026-12-08T17:13:19.338437+01:00",
+          "creator_id": null,
+          "order_fees": {
+            "sub_total": 55,
+            "user_total": 68.5,
+            "service_fee": 5.5,
+            "shipping_fee": 8,
+            "cashback_deducted_total": 0
+          },
+          "order_type": "purchase",
+          "accepted_at": null,
+          "cover_image": null,
+          "hire_status": null,
+          "rejected_at": null,
+          "shipping_fee": 8,
+          "total_amount": 68.5,
+          "tracking_url": null,
+          "payout_status": null,
+          "refund_status": null,
+          "shipping_info": {
+            "city": "Lagos",
+            "email": "buyer@example.com",
+            "address1": "20 Test Street",
+            "zip_code": "100001",
+            "last_name": "Buyer",
+            "first_name": "Test",
+            "state_code": "LA",
+            "contact_name": "Test Buyer",
+            "country_code": "NG",
+            "phone_number": "+2348000000000"
+          },
+          "payment_method": "wallet",
+          "payment_status": "paid",
+          "has_merchandise": true,
+          "idempotency_key": null,
+          "tracking_number": null,
+          "pricing_snapshot": null,
+          "rejection_reason": null,
+          "acceptance_status": "not_required",
+          "current_milestone": "preparing",
+          "payment_reference": null,
+          "checkout_group_key": null,
+          "fulfillment_status": null,
+          "merchandise_status": null,
+          "acceptance_deadline": null,
+          "cashback_deductions": [],
+          "checkout_group_type": "printful",
+          "fulfillment_payload": null,
+          "production_max_days": null,
+          "production_min_days": null,
+          "request_fingerprint": null,
+          "fulfillment_order_id": null,
+          "fulfillment_provider": "printful"
+        },
+        "shipment": null,
+        "allowed_actions": []
+      }
+    ],
+    "totalDocs": 1,
+    "limit": 20,
+    "page": 1,
+    "totalPages": 1,
+    "hasNextPage": false,
+    "hasPrevPage": false,
+    "nextPage": null,
+    "prevPage": null,
+    "pagingCounter": 1,
+    "offset": 0,
+    "statistics": {
+      "total_orders": 1,
+      "total_incoming_orders": 0,
+      "total_cancelled_orders": 0,
+      "total_delivered_orders": 0,
+      "total_in_transit_orders": 0,
+      "total_processing_orders": 1,
+      "total_ready_for_pickup_orders": 0
+    }
+  }
+}

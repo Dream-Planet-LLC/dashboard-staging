@@ -9,6 +9,7 @@
     "lint": "next lint",
     "test:catalog": "node __tests__/catalog.test.cjs",
     "test:orders": "node __tests__/orders.test.cjs",
+    "test:third-party-orders": "node __tests__/third-party-orders.test.cjs",
     "test:fulfillment": "node __tests__/fulfillment.test.cjs"
   },
   "dependencies": {

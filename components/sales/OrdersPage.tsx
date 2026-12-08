@@ -21,7 +21,7 @@ export default function OrdersPage() {
   return <div className="INT400 space-y-5 pb-10 text-[14px] leading-6 text-[#111810]">
     <header>
       <PageTitle>Orders</PageTitle>
-      <PageSubtitle>Manage your product catalogue. Add, edit or remove products</PageSubtitle>
+      <PageSubtitle>View customer orders, purchased items and delivery progress.</PageSubtitle>
     </header>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList aria-label="Order management" className="flex h-[41px] w-full justify-start gap-6 overflow-x-auto overflow-y-hidden rounded-none border-b border-[#F1F1F1] bg-transparent p-0 sm:gap-10">
