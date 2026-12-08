@@ -12,6 +12,8 @@ import { ArrowLeft } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const BroadcastCreate = () => {
   const [files, setFiles] = useState<BroadcastMediaFile[]>([]);
@@ -69,12 +71,12 @@ const BroadcastCreate = () => {
 
       <div className="flex w-full items-center justify-between gap-3">
         <header className="mt-5">
-          <h1 className="text-[22px] font-medium leading-7 text-[#111810]">
+          <PageTitle>
             Create Broadcast
-          </h1>
-          <p className="mt-0.5 text-xs text-[#A8A8A8]">
+          </PageTitle>
+          <PageSubtitle>
             Create a new broadcast and add media content
-          </p>
+          </PageSubtitle>
         </header>
 
         <div className="flex shrink-0 items-center gap-3">

@@ -29,6 +29,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import LoadingState from "@/components/LoadingState";
 import { dateOptions } from "@/utils/interface";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const PaymentHistory = () => {
   const { history, stats } = useSelector((state: RootState) => state.payment);
@@ -187,10 +189,10 @@ const PaymentHistory = () => {
   return (
     <div className="flex flex-col space-y-7">
       <div>
-        <h2 className="text-2xl"> Payment history</h2>
-        <p className="text-sm text-[#A8A8A8]">
+        <PageTitle as="h2"> Payment history</PageTitle>
+        <PageSubtitle>
          View and Manage all Payment Histories
-        </p>
+        </PageSubtitle>
       </div>
       <div className="flex items-center space-x-10">
         <div className="space-y-2">

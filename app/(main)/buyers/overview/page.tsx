@@ -33,6 +33,8 @@ import {
 import { CalendarIcon, PeopleIcon, refreshIcon, TooltipLine } from "@/svg";
 import { fetchAdminUserDetails, fetchBuyerInsightOverview } from "@/lib/api";
 import { toast } from "sonner";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 // Types
@@ -413,12 +415,12 @@ const BuyersPage = () => {
     <div className="space-y-8 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Buyers
-        </h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
        Track buyer growth and engagement metrics.
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Stats Cards */}

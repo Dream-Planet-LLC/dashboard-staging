@@ -5,6 +5,8 @@ import { ColumnDef } from "@tanstack/react-table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EllipsisVertical } from "lucide-react";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const management = () => {
   const columns: ColumnDef<any>[] = [
@@ -55,10 +57,10 @@ const management = () => {
   return (
     <div className="flex flex-col space-y-7">
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">Access Management</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        <PageTitle as="h2">Access Management</PageTitle>
+        <PageSubtitle>
         View and Manage Permissions
-        </p>
+        </PageSubtitle>
       </div>
       <div>
         <UserTable

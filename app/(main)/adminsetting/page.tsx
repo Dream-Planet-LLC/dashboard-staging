@@ -49,6 +49,8 @@ import { RootState } from "@/redux/store";
 import { useRouter } from "next/navigation";
 import LoadingState from "@/components/LoadingState";
 import { updateRoles } from "@/redux/slices/adminsettingslice";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const CAMPAIGN_FEATURE_LABEL = "Invest (campaign)";
 
@@ -496,10 +498,10 @@ const AdminSetting = () => {
       <section className="col-span-6 flex flex-col space-y-7">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]">Admin Setting</h2>
-            <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+            <PageTitle as="h2">Admin Setting</PageTitle>
+            <PageSubtitle>
               Add, Manage and Create Admin Roles.
-            </p>
+            </PageSubtitle>
           </div>
           <div className="flex items-center space-x-[8px]">
             <Button

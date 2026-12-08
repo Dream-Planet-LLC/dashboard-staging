@@ -23,6 +23,8 @@ import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import GeneralDropzone from "@/components/GeneralDropzone";   // ← Import this
 import { Input } from "@/components/ui/input";
+import { PageTitle } from "@/components/PageHeading";
+
 
 interface FileWithPreview {
   preview: string; // Cloudinary URL with fl_attachment
@@ -145,7 +147,7 @@ const UpdateChallenge = () => {
             <span className="ml-[8px]">Go back to overview</span>
           </p>
           <div className="mt-[13.5px]">
-            <h2 className="text-2xl">Update Challenge</h2>
+            <PageTitle as="h2">Update Challenge</PageTitle>
           </div>
         </div>
 

@@ -75,6 +75,8 @@ import {
 } from "@/lib/api";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/useDebounce";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 const formatCurrency = (num: number) =>
@@ -484,12 +486,12 @@ const SellersStore = () => {
     <div className="space-y-2 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Sellers Store
-        </h2>
-        <p className="mt-1.5  text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
           View and Manage Seller’s Store Activities
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Search + Filter */}

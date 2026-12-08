@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import LoadingState from "@/components/LoadingState";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const SubmittedReport = () => {
  
@@ -57,10 +59,10 @@ const SubmittedReport = () => {
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]"> Submitted Report</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        <PageTitle as="h2"> Submitted Report</PageTitle>
+        <PageSubtitle>
           Review Submitted Reports and Open Details
-        </p>
+        </PageSubtitle>
       </div>
       <div className="grid grid-cols-5 gap-6">
         {reports?.map((report) => (

@@ -50,6 +50,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import LoadingState from "@/components/LoadingState";
 import { countries, dateOptions } from "@/utils/interface";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const Members = () => {
   const {
@@ -429,10 +431,10 @@ const handleInvestorCountryChange = (value: string) => {
   return (
     <div className="flex flex-col space-y-7">
       <div>
-        <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]"> Onboarded Users</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        <PageTitle as="h2"> Onboarded Users</PageTitle>
+        <PageSubtitle>
 View and Manage a list of Onboarded Users
-        </p>
+        </PageSubtitle>
       </div>
       <div>
         <Tabs defaultValue="all" className="space-y-7">

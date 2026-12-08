@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { RootState } from "@/redux/store";
 import { AeonikFont, RecoletaFont } from "@/utils/customFonts";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 
 const MainLayout = ({ children }: { children: React.ReactNode }) => {
@@ -18,6 +18,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isRouteLoading, setIsRouteLoading] = useState(false);
   const [routeLoadingMessage, setRouteLoadingMessage] = useState("Loading...");
+  const contentScroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!user?.id) {
@@ -26,6 +27,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
   }, [user, router]);
   useEffect(() => {
     setIsRouteLoading(false);
+    contentScroller.current?.scrollTo({ top: 0, left: 0 });
   }, [pathname]);
   useEffect(() => {
     if (!isRouteLoading) return;
@@ -36,12 +38,12 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
   }, [isRouteLoading]);
 
   return (
-    <div className={`${AeonikFont.className} ${RecoletaFont.variable}`}>
-      <div className="min-h-screen flex flex-col px-4">
+    <div className={`${AeonikFont.className} ${RecoletaFont.variable} relative h-dvh overflow-hidden`}>
+      <div className="flex h-full min-h-0 min-w-0 flex-col px-4">
         <Navbar onMenuToggle={() => setIsSidebarOpen(true)} />
-        <div className="flex flex-grow">
-          <div className="hidden md:flex sticky shrink-0 border-r overflow-hidden top-12 w-[210px] py-4 h-[calc(100vh-3rem)]">
-            <div className="w-full overflow-y-scroll overflow-x-hidden h-full scrollbar-hide">
+        <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+          <div className="hidden h-full w-[210px] shrink-0 overflow-hidden border-r py-4 md:flex">
+            <div className="h-full min-h-0 w-full">
               <Sidebar
                 onNavigate={(label) => {
                   setRouteLoadingMessage(`Loading ${label.toLowerCase()}...`);
@@ -56,7 +58,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
 
           <div
             className={cn(
-              "fixed inset-0 z-40 md:hidden transition-opacity duration-200",
+              "fixed inset-0 z-40 overflow-hidden md:hidden transition-opacity duration-200",
               isSidebarOpen
                 ? "opacity-100 pointer-events-auto"
                 : "opacity-0 pointer-events-none"
@@ -74,7 +76,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 isSidebarOpen ? "translate-x-0" : "-translate-x-full"
               )}
             >
-              <div className="overflow-y-scroll overflow-x-hidden h-full scrollbar-hide py-4">
+              <div className="h-full min-h-0 py-4">
                 <Sidebar
                   onNavigate={(label) => {
                     setIsSidebarOpen(false);
@@ -85,7 +87,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
               </div>
             </div>
           </div>
-          <div className="min-w-0 flex-1 p-5 w-full">
+          <div ref={contentScroller} data-dashboard-scroll className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain p-5">
             <SalesWorkspace enabled={isSalesRoute}>{isRouteLoading ? (
               <div className="flex min-h-[60vh] items-center justify-center">
                 <LoadingState message={routeLoadingMessage} />

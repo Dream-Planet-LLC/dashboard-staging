@@ -17,7 +17,13 @@ function loadTs(file, overrides = {}) {
   return module.exports;
 }
 const authenticated = loadTs("lib/authenticatedApi.ts", { "@/redux/slices/adminslice": { clearUser: () => ({ type: "clear" }) }, "@/redux/store": { store: { dispatch: action => dispatched.push(action) }, persistor: { flush: async () => {} } } });
-const { catalogApi, listingBody, CatalogError, allCategoryListings, allCategoryOptions, uploadCatalogImage } = loadTs("lib/catalogApi.ts", { "./authenticatedApi": authenticated });
+const catalog = loadTs("lib/catalogApi.ts", { "./authenticatedApi": authenticated });
+const { catalogApi, listingBody, CatalogError, allCategoryListings, allCategoryOptions, uploadCatalogImage } = catalog;
+const packagingHelpers = loadTs("lib/packagingPresets.ts");
+const { shippingPackagesApi } = loadTs("lib/shippingPackagesApi.ts", { "./authenticatedApi": authenticated, "./catalogApi": catalog, "./packagingPresets": packagingHelpers });
+const { pendingVariantCombinations } = loadTs("lib/listingVariants.ts");
+const { packagingPresets } = loadTs("constants/packaging.ts");
+const { resolvePackagingPreset, savedPackageLabel } = packagingHelpers;
 let fixture;
 const draft = () => ({ name: "", description: "", basePrice: null, categoryIds: [], media: [], variants: [], deletedVariantIds: [], status: "DRAFT" });
 before(async () => {
@@ -65,6 +71,60 @@ test("a default variant sends null color, size and override rather than reserved
   assert.deepEqual(body.variants[0], { id: "69f556b3-e0f4-4480-ac49-cacc4b1ff997", color_name: null, color_hex: null, size: null, price_override: null, on_hand_units: 0 });
   assert.equal(body.base_price, 0);
 });
+test("variant selection produces every missing combination without changing existing stock, IDs or overrides", () => {
+  const existing = [{ id: "original-uuid", color: "#0B0C0E", size: "S", stock: 10, reserved: 2, priceOverride: 0, packageId: 1 }];
+  const before = JSON.stringify(existing);
+  assert.deepEqual(pendingVariantCombinations(["#0B0C0E"], ["S", "M", "L"], []), [{ color: "#0B0C0E", size: "S" }, { color: "#0B0C0E", size: "M" }, { color: "#0B0C0E", size: "L" }]);
+  assert.equal(pendingVariantCombinations(["#0b0c0e", "#A70000"], ["S", "M", "L"], existing).length, 5);
+  assert.equal(JSON.stringify(existing), before);
+  assert.equal(pendingVariantCombinations([], [], existing).length, 0);
+  assert.equal(pendingVariantCombinations(["#0b0c0e", "#0B0C0E"], ["s", "S"], existing).length, 0);
+  assert.deepEqual(pendingVariantCombinations([], ["XL"], []), [{ color: "", size: "XL" }]);
+});
+test("pickup, preparation days and local package IDs persist with explicit nulls and zero values", async () => {
+  const pickupAddress = { contact_name: "Catalog Test", address1: "10 Test Street", city: "Lagos", country_code: "NG", latitude: 6.5, longitude: 3.4 };
+  const saved = await catalogApi.saveListing({ ...draft(), pickupAddress, productionMinDays: 0, productionMaxDays: 3, variants: [{ id: "69f556b3-e0f4-4480-ac49-cacc4b1ff997", color: "#0B0C0E", colorName: "Black", size: "XL", stock: 10, reserved: 0, price: 20, priceOverride: null, packageId: 1 }] });
+  assert.deepEqual(saved.pickupAddress, pickupAddress); assert.equal(saved.productionMinDays, 0); assert.equal(saved.productionMaxDays, 3);
+  const body = fixture.requests.at(-1).body;
+  assert.deepEqual(body.pickup_address, pickupAddress); assert.equal(body.production_min_days, 0); assert.equal(body.variants[0].package_id, 1); assert.equal(typeof body.variants[0].package_id, "number");
+  assert.equal((await catalogApi.inventory(saved.id))[0].packageId, 1);
+  const cleared = listingBody({ ...draft(), id: saved.id, pickupAddress: null, productionMinDays: null, productionMaxDays: null, variants: [{ id: "69f556b3-e0f4-4480-ac49-cacc4b1ff997", color: "", size: "", stock: 10, reserved: 0, price: 0, packageId: null }] });
+  assert.equal(cleared.pickup_address, null); assert.equal(cleared.production_max_days, null); assert.equal(cleared.variants[0].package_id, null);
+  assert.equal(Object.hasOwn(listingBody(draft()), "pickup_address"), false);
+});
+test("packaging follows the data envelope and every page; custom creation returns the local numeric ID", async () => {
+  for (let index = 0; index < 21; index++) fixture.packages.push({ ...fixture.packages[0], id: 1000 + index, name: "Fixture package " + index });
+  const packages = await shippingPackagesApi.all(); assert.equal(packages.length, fixture.packages.length);
+  assert.ok(fixture.requests.some(request => request.route === "order/packages/get-all" && request.body.page === 2 && request.body.perPage === 20));
+  const saved = await shippingPackagesApi.create({ length: 42, width: 28, height: 30, weight: 2 });
+  assert.equal(typeof saved.id, "number"); assert.equal(saved.weight, 2); assert.notEqual(saved.id, saved.provider_package_id);
+  const body = fixture.requests.at(-1).body; assert.equal(body.size_unit, "cm"); assert.equal(body.weight_unit, "kg"); assert.equal(body.type, "box"); assert.equal(Object.hasOwn(body, "id"), false);
+  const count = fixture.requests.length;
+  await assert.rejects(shippingPackagesApi.create({ length: 0, width: 28, height: 30, weight: 2 }), CatalogError); assert.equal(fixture.requests.length, count);
+  fixture.failNext(500, "Provider unavailable"); await assert.rejects(shippingPackagesApi.create({ length: 42, width: 28, height: 30, weight: 2 }), error => error.status === 500 && error.message === "Provider unavailable");
+});
+test("packaging presets resolve real IDs by geometry without relabelling custom packages", () => {
+  const medium = packagingPresets.find(item => item.key === "medium");
+  const wrong = { ...fixture.packages[1], id: 900, length: 4, width: 4, height: 2 };
+  assert.equal(resolvePackagingPreset([wrong], medium), undefined);
+  assert.equal(resolvePackagingPreset([wrong, fixture.packages[1]], medium).id, 2);
+  const second = { ...fixture.packages[1], id: 901 };
+  assert.equal(resolvePackagingPreset([{ ...second, provider_package_code: null }], medium), undefined);
+  assert.equal(resolvePackagingPreset([{ ...second, provider: "easyship" }], medium), undefined);
+  assert.equal(resolvePackagingPreset([fixture.packages[1], second], medium, 901).id, 901);
+  assert.equal(resolvePackagingPreset([{ ...second, size_unit: "in" }], medium), undefined);
+  assert.equal(resolvePackagingPreset([{ ...second, weight: 0 }], medium), undefined);
+  const custom = { ...fixture.packages[1], id: 902, name: "Custom package", length: 54.76, width: 42.06, height: 33.49, weight: 30 };
+  assert.equal(resolvePackagingPreset([custom], packagingPresets.find(item => item.key === "25kg")), undefined);
+  assert.equal(savedPackageLabel(custom), "30kg box");
+});
+test("creating an unavailable standard preset retains its name, type and entered weight", async () => {
+  const tube = packagingPresets.find(item => item.key === "tube");
+  const saved = await shippingPackagesApi.create({ length: tube.length, width: tube.width, height: tube.height, weight: 3 }, tube);
+  assert.equal(saved.name, "Tube"); assert.equal(saved.type, "tube"); assert.equal(saved.weight, 3);
+  assert.equal(fixture.requests.at(-1).body.description, tube.description);
+  assert.equal(resolvePackagingPreset([saved], tube).id, saved.id);
+});
 test("category writes, status changes, assignment replacement and deletion use the documented routes", async () => {
   const saved = await catalogApi.saveCategory({ name: " New collection ", picture: { url: "https://example.com/new.jpg", name: "new.jpg", type: "image/jpeg" }, productIds: ["2"] });
   assert.equal(saved.status, "ARCHIVED"); assert.equal(saved.name, "New collection"); assert.equal(Object.hasOwn(fixture.requests.at(-1).body, "productIds"), false);
@@ -104,6 +164,20 @@ test("validation and publishing errors retain field paths and missing fields", a
   fixture.failNext(400, "Cannot publish", { missing_fields: ["description", "variants"] });
   await assert.rejects(catalogApi.listingStatus("2", "ACTIVE"), error => error.missingFields.includes("variants") && error.message.includes("description"));
 });
+test("failed saves expose the exact JSON payload and server response without credentials or changing the request", async () => {
+  const input = { ...draft(), name: "Diagnostic fixture", media: [{ url: "https://example.com/image.jpg", name: "image.jpg", type: "image/jpeg", metadata: { authorization: "Bearer fixture-secret", nested: { apiKey: "fixture-key", size: "M" } } }] };
+  fixture.failNext(500, "Sorry an error occurred", { code: "SERVER_FAILURE" });
+  await assert.rejects(catalogApi.saveListing(input), error => {
+    assert.equal(error.status, 500); assert.equal(error.diagnostic.status, 500); assert.equal(error.diagnostic.method, "POST");
+    assert.ok(error.diagnostic.url.endsWith("/listings/admin/create")); assert.equal(error.diagnostic.payload.name, "Diagnostic fixture");
+    assert.equal(error.diagnostic.payload.images[0].metadata.authorization, "[redacted]"); assert.equal(error.diagnostic.payload.images[0].metadata.nested.apiKey, "[redacted]"); assert.equal(error.diagnostic.payload.images[0].metadata.nested.size, "M");
+    assert.equal(error.diagnostic.response.message, "Sorry an error occurred"); assert.equal(error.diagnostic.response.code, "SERVER_FAILURE"); assert.ok(!Number.isNaN(Date.parse(error.diagnostic.occurred_at)));
+    assert.equal(JSON.stringify(error.diagnostic).includes("catalog-test-token"), false); assert.equal(JSON.stringify(error.diagnostic).includes("fixture-secret"), false);
+    return true;
+  });
+  assert.equal(fixture.requests.at(-1).body.images[0].metadata.authorization, "Bearer fixture-secret");
+});
+
 test("invalid numeric IDs never issue a request", async () => {
   const count = fixture.requests.length;
   for (const id of ["0", "abc", "listing-123", "2147483648", "1.5"]) await assert.rejects(catalogApi.listing(id), CatalogError);

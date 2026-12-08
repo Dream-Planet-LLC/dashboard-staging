@@ -39,6 +39,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 // Types
@@ -341,13 +343,13 @@ const EventsPage = () => {
     <div className="space-y-6 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Events
-        </h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
           Manange all live, upcoming, and completed Events within the Dream
           Planet ecosystem.
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Search + Filter + View Toggle */}

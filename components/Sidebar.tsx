@@ -165,8 +165,8 @@ const Sidebar = ({ onNavigate }: SidebarProps) => {
   };
 
   return (
-    <div className="flex flex-col h-full bg-white">
-      <div ref={navScroller} className="flex-1 overflow-y-auto space-y-6 py-4">
+    <div className="flex h-full min-h-0 flex-col bg-white">
+      <div ref={navScroller} className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden py-4">
         {/* Platform Section */}
         {platformLinks.length > 0 && (
           <div className="space-y-1">

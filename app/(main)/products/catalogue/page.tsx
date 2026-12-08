@@ -64,6 +64,8 @@ import {
 } from "@/lib/api";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/useDebounce";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 const formatCurrency = (num: number) =>
@@ -647,12 +649,12 @@ const ProductCataloguePage = () => {
     <div className="space-y-6 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Product Catalogue
-        </h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
           Manage Marketplace Inventory and monitor listing statuses
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Search + Filters + View Toggle */}

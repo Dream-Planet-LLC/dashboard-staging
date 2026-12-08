@@ -24,6 +24,8 @@ import {
 import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import LoadingState from "@/components/LoadingState";
 import BroadcastThumbnail from "@/components/BroadcastThumbnail";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const getCreatorName = (broadcast: BroadcastProps) => {
   const fullName = [
@@ -221,10 +223,10 @@ const BroadCast = () => {
     <div className="flex flex-col space-y-7">
        <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]">Broadcast</h2>
-          <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+          <PageTitle as="h2">Broadcast</PageTitle>
+          <PageSubtitle>
             Send, View and Manage App wide Broadcast Messages
-          </p>
+          </PageSubtitle>
         </div>
         <div className="flex items-center gap-3">
           <Button

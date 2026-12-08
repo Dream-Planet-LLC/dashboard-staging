@@ -14,6 +14,8 @@ import { formatDecimalCurrency } from "@/utils/engagement";
 import { Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const PAGE_SIZE = 10;
 
@@ -75,12 +77,12 @@ const FanDirectoryPage = () => {
   return (
     <main className="mx-auto w-full space-y-6 bg-white pb-10">
       <header>
-        <h1 className="text-[24px] leading-8 tracking-[-1.5%] text-[#111810] INT500">
+            <PageTitle>
           Fan Directory
-        </h1>
-        <p className="mt-1 text-[14px] leading-6 tracking-[-1.5%] text-[#A8A8A8]">
+        </PageTitle>
+         <PageSubtitle>
           Paginated, sortable, filterable master list of all registered fans.
-        </p>
+        </PageSubtitle>
       </header>
 
       <label className="flex h-10 w-full max-w-[350px] items-center gap-2 rounded-md bg-[#F7F7F7] px-3 text-[#A4A4A4]">

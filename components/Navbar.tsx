@@ -16,8 +16,8 @@ const Navbar = ({ onMenuToggle }: NavbarProps) => {
   const user = useSelector((state: RootState) => state.admin.loggedInUser);
 
   return (
-    <div className="pt-[40px] pb-4 sticky top-0 flex items-center bg-white justify-between border-b z-30">
-      <div className="flex items-center gap-3">
+    <div className="sticky top-0 z-30 flex min-w-0 shrink-0 items-center justify-between gap-4 border-b bg-white pt-[40px] pb-4">
+      <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onMenuToggle}
@@ -37,10 +37,11 @@ const Navbar = ({ onMenuToggle }: NavbarProps) => {
             width={184}
             height={24}
             alt="Logo"
+            className="h-auto w-[128px] sm:w-[184px]"
           />
         </div>
       </div>
-      <div className="flex items-center space-x-1">
+      <div className="flex shrink-0 items-center space-x-1">
         <div className="flex items-center space-x-3">
           <Image
             src={"/DASHBOARDASSETS/ICONS/NOTIFICATION [TOP BAR].svg"}
@@ -56,7 +57,7 @@ const Navbar = ({ onMenuToggle }: NavbarProps) => {
           />
         </div>
 
-        <h2 className="leading-[16.8px] text-[14px]">{user?.first_name} {user?.last_name}</h2>
+        <h2 className="hidden max-w-[200px] truncate text-[14px] leading-[16.8px] sm:block">{user?.first_name} {user?.last_name}</h2>
       </div>
     </div>
   );

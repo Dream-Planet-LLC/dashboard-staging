@@ -1,0 +1,429 @@
+{
+  "id": 1,
+  "paid_at": "2026-12-06T19:31:06.226Z",
+  "pricing_snapshot": {
+    "currency": "USD",
+    "order_fees": {
+      "fees": [
+        {
+          "name": "Merchandise",
+          "price": 52
+        },
+        {
+          "name": "Shipping Fee",
+          "price": 8
+        },
+        {
+          "name": "Service Fee",
+          "price": 5.2
+        }
+      ],
+      "sub_total": 52,
+      "user_total": 65.2,
+      "service_fee": 5.2,
+      "shipping_fee": 8,
+      "original_total": 65.2,
+      "cashback_deducted_total": 0
+    },
+    "fingerprint": "09d24f5f4b920c384c6ee78ffaf89a2c0021b445f3a385211ce7feaf155a1edf"
+  },
+  "user_id": 1,
+  "total_amount": "65.20",
+  "subtotal": "52.00",
+  "cover_image": "https://example.com/shirt.jpg",
+  "shipping_fee": "8.00",
+  "payment_method": "wallet",
+  "payment_status": "paid",
+  "payment_reference": "wallet_1796585466226_1",
+  "shipping_info": {
+    "city": "Lagos",
+    "email": "buyer@example.com",
+    "address1": "20 Test Street",
+    "zip_code": "100001",
+    "last_name": "Buyer",
+    "first_name": "Test",
+    "state_code": "LA",
+    "contact_name": "Test Buyer",
+    "country_code": "NG",
+    "phone_number": "+2348000000000"
+  },
+  "has_merchandise": true,
+  "merchandise_status": "pending_shipping",
+  "fulfillment_provider": null,
+  "fulfillment_status": null,
+  "fulfillment_order_id": null,
+  "tracking_number": null,
+  "tracking_url": null,
+  "fulfillment_payload": null,
+  "createdAt": "2026-12-06T19:31:06.208Z",
+  "updatedAt": "2026-12-06T19:31:06.208Z",
+  "order_type": "purchase",
+  "creator_id": null,
+  "hire_info": null,
+  "hire_status": null,
+  "order_fees": {
+    "fees": [
+      {
+        "name": "Merchandise",
+        "price": 52
+      },
+      {
+        "name": "Shipping Fee",
+        "price": 8
+      },
+      {
+        "name": "Service Fee",
+        "price": 5.2
+      }
+    ],
+    "sub_total": 52,
+    "user_total": 65.2,
+    "service_fee": 5.2,
+    "shipping_fee": 8,
+    "original_total": 65.2,
+    "cashback_deducted_total": 0
+  },
+  "checkout_group_type": "dreamplanet_fulfilled",
+  "checkout_group_key": "dreamplanet:80ad0cdfbfb2571c",
+  "idempotency_key": "e76ff2e3-ca54-423a-a833-ca6f3bafae43",
+  "request_fingerprint": "d799a0b5151368d4d45a0133ed249eec3995e763f4fc52d3fc177c1f8fd52f64",
+  "current_milestone": "preparing",
+  "acceptance_status": "not_required",
+  "acceptance_deadline": null,
+  "accepted_at": null,
+  "rejected_at": null,
+  "rejection_reason": null,
+  "production_min_days": 1,
+  "production_max_days": 3,
+  "cashback_deductions": [],
+  "refund_status": null,
+  "payout_status": "held",
+  "items": [
+    {
+      "id": 1,
+      "order_id": 1,
+      "store_item_id": 1,
+      "creator_id": 7,
+      "quantity": 1,
+      "unit_price": 25,
+      "item_type": "merchandise",
+      "item_title": "Creator Shirt",
+      "is_digital": false,
+      "status": "processing",
+      "size": "M",
+      "color": "Black",
+      "variant_id": "bfd8fbdd-00f3-4c24-ad58-fafb1087a5d3",
+      "fulfillment_snapshot": {
+        "image": "https://example.com/shirt.jpg",
+        "title": "Creator Shirt",
+        "source": "dreamplanet",
+        "currency": "USD",
+        "categories": [
+          {
+            "id": 1,
+            "name": "Clothing",
+            "status": "published",
+            "image_url": "https://example.com/category.jpg"
+          }
+        ],
+        "package_id": 1,
+        "unit_price": 25,
+        "creator_markup": 5,
+        "pickup_address": {
+          "city": "Lagos",
+          "address1": "10 Test Street",
+          "latitude": 6.5,
+          "city_name": "Lagos",
+          "longitude": 3.4,
+          "contact_name": "DreamPlanet Test",
+          "country_code": "NG"
+        },
+        "catalog_base_cost": 20,
+        "catalog_listing_id": 1,
+        "catalog_variant_id": "00000000-0000-4000-8000-000000000111",
+        "print_artwork_image": "https://example.com/artwork.png",
+        "production_max_days": 3,
+        "production_min_days": 1,
+        "product_mockup_image": null
+      },
+      "cover_image": "https://example.com/shirt.jpg",
+      "instrumental_file_id": null,
+      "instrumental_file_title": null,
+      "instrumental_file_url": null,
+      "receiver_email": null,
+      "createdAt": "2026-12-06T20:31:06.208348+01:00",
+      "category": [
+        {
+          "id": 1,
+          "name": "Clothing",
+          "status": "published",
+          "image_url": "https://example.com/category.jpg"
+        }
+      ],
+      "image": "https://example.com/shirt.jpg",
+      "line_total": 25
+    },
+    {
+      "id": 2,
+      "order_id": 1,
+      "store_item_id": 2,
+      "creator_id": 8,
+      "quantity": 1,
+      "unit_price": 27,
+      "item_type": "merchandise",
+      "item_title": "Creator Two Shirt",
+      "is_digital": false,
+      "status": "processing",
+      "size": "M",
+      "color": "Black",
+      "variant_id": "28add892-9be6-4679-82a9-539e2fdfff27",
+      "fulfillment_snapshot": {
+        "image": "https://example.com/shirt.jpg",
+        "title": "Creator Two Shirt",
+        "source": "dreamplanet",
+        "currency": "USD",
+        "categories": [
+          {
+            "id": 1,
+            "name": "Clothing",
+            "status": "published",
+            "image_url": "https://example.com/category.jpg"
+          }
+        ],
+        "package_id": 1,
+        "unit_price": 27,
+        "creator_markup": 7,
+        "pickup_address": {
+          "city": "Lagos",
+          "address1": "10 Test Street",
+          "latitude": 6.5,
+          "city_name": "Lagos",
+          "longitude": 3.4,
+          "contact_name": "DreamPlanet Test",
+          "country_code": "NG"
+        },
+        "catalog_base_cost": 20,
+        "catalog_listing_id": 1,
+        "catalog_variant_id": "00000000-0000-4000-8000-000000000111",
+        "print_artwork_image": null,
+        "production_max_days": 3,
+        "production_min_days": 1,
+        "product_mockup_image": null
+      },
+      "cover_image": "https://example.com/shirt.jpg",
+      "instrumental_file_id": null,
+      "instrumental_file_title": null,
+      "instrumental_file_url": null,
+      "receiver_email": null,
+      "createdAt": "2026-12-06T20:31:06.208348+01:00",
+      "category": [
+        {
+          "id": 1,
+          "name": "Clothing",
+          "status": "published",
+          "image_url": "https://example.com/category.jpg"
+        }
+      ],
+      "image": "https://example.com/shirt.jpg",
+      "line_total": 27
+    }
+  ],
+  "shipment_groups": [
+    {
+      "id": 1,
+      "order_id": 1,
+      "creator_id": null,
+      "shipment_group_key": "dreamplanet:80ad0cdfbfb2571c",
+      "provider_key": "terminal_africa",
+      "provider_fallback_used": false,
+      "pickup_address_snapshot": {
+        "city": "Lagos",
+        "address1": "10 Test Street",
+        "latitude": 6.5,
+        "longitude": 3.4,
+        "contact_name": "DreamPlanet Test",
+        "country_code": "NG"
+      },
+      "delivery_address_snapshot": {
+        "city": "Lagos",
+        "email": "buyer@example.com",
+        "region": "LA",
+        "address1": "20 Test Street",
+        "zip_code": "100001",
+        "state_code": "LA",
+        "contact_name": "Test Buyer",
+        "country_code": "NG",
+        "phone_number": "+2348000000000"
+      },
+      "items_snapshot": [
+        {
+          "size": "M",
+          "color": "Black",
+          "title": "Creator Shirt",
+          "quantity": 1,
+          "creator_id": 7,
+          "package_id": 1,
+          "unit_price": 25,
+          "variant_id": "bfd8fbdd-00f3-4c24-ad58-fafb1087a5d3",
+          "package_name": "Test Box",
+          "package_type": "box",
+          "store_item_id": 1,
+          "package_provider": "terminal_africa",
+          "package_width_cm": 20,
+          "package_height_cm": 15,
+          "package_length_cm": 30,
+          "package_size_unit": "cm",
+          "package_weight_kg": 2,
+          "merchandise_hs_code": null,
+          "package_weight_unit": "kg",
+          "provider_package_id": "pkg-test",
+          "provider_package_code": "box-test",
+          "cover_image": "https://example.com/shirt.jpg"
+        },
+        {
+          "size": "M",
+          "color": "Black",
+          "title": "Creator Two Shirt",
+          "quantity": 1,
+          "creator_id": 8,
+          "package_id": 1,
+          "unit_price": 27,
+          "variant_id": "28add892-9be6-4679-82a9-539e2fdfff27",
+          "package_name": "Test Box",
+          "package_type": "box",
+          "store_item_id": 2,
+          "package_provider": "terminal_africa",
+          "package_width_cm": 20,
+          "package_height_cm": 15,
+          "package_length_cm": 30,
+          "package_size_unit": "cm",
+          "package_weight_kg": 2,
+          "merchandise_hs_code": null,
+          "package_weight_unit": "kg",
+          "provider_package_id": "pkg-test",
+          "provider_package_code": "box-test",
+          "cover_image": "https://example.com/shirt.jpg"
+        }
+      ],
+      "rate_quotes": [
+        {
+          "currency": "USD",
+          "service_code": "test-service",
+          "service_name": "Test Courier",
+          "shipping_fee": 8,
+          "provider_rate_id": "rate-test",
+          "estimated_delivery_max_days": 4,
+          "estimated_delivery_min_days": 2
+        }
+      ],
+      "selected_rate": {
+        "currency": "USD",
+        "service_code": "test-service",
+        "service_name": "Test Courier",
+        "shipping_fee": 8,
+        "provider_rate_id": "rate-test",
+        "estimated_delivery_max_days": 4,
+        "estimated_delivery_min_days": 2
+      },
+      "shipping_fee": "8.00",
+      "currency": "USD",
+      "estimated_delivery_min_days": 2,
+      "estimated_delivery_max_days": 4,
+      "status": "processing",
+      "external_shipment_id": null,
+      "external_label_url": null,
+      "external_tracking_number": null,
+      "external_tracking_url": null,
+      "provider_payload": null,
+      "createdAt": "2026-12-06T19:31:06.208Z",
+      "updatedAt": "2026-12-06T19:31:06.208Z",
+      "checkout_shipping_fee": "8.00",
+      "handover_type": null,
+      "selected_handover": null,
+      "external_pickup_id": null,
+      "prepared_at": null,
+      "booked_at": null,
+      "cancelled_at": null,
+      "cancellation_details": null,
+      "fulfillment_source": "dreamplanet",
+      "ready_at": null,
+      "ready_by_admin_id": null,
+      "order_item_ids": [
+        1,
+        2
+      ],
+      "courier": {
+        "provider": "terminal_africa",
+        "name": "Test Courier",
+        "service_name": "Test Courier",
+        "service_id": "rate-test",
+        "phone_number": null,
+        "address": null
+      }
+    }
+  ],
+  "tracking": {
+    "current_milestone": "preparing",
+    "milestones": [
+      {
+        "id": 1,
+        "order_id": 1,
+        "milestone": "order_placed",
+        "occurred_at": "2026-12-06T19:31:06.227Z",
+        "source": "payment",
+        "is_inferred": false,
+        "provider_event_id": null,
+        "metadata": null,
+        "createdAt": "2026-12-06T19:31:06.208Z",
+        "updatedAt": "2026-12-06T19:31:06.208Z"
+      },
+      {
+        "id": 2,
+        "order_id": 1,
+        "milestone": "preparing",
+        "occurred_at": "2026-12-06T19:31:06.244Z",
+        "source": "payment",
+        "is_inferred": false,
+        "provider_event_id": null,
+        "metadata": null,
+        "createdAt": "2026-12-06T19:31:06.208Z",
+        "updatedAt": "2026-12-06T19:31:06.208Z"
+      }
+    ],
+    "production_estimate": {
+      "min_days": 1,
+      "max_days": 3
+    },
+    "delivery_estimate": {
+      "min_days": 2,
+      "max_days": 4
+    },
+    "acceptance": {
+      "status": "not_required",
+      "deadline": null,
+      "accepted_at": null,
+      "rejected_at": null,
+      "rejection_reason": null
+    },
+    "refund": null
+  },
+  "fulfillment_source": "dreamplanet",
+  "status": "processing",
+  "order_approvals": [],
+  "requires_shipping_fee_approval": false,
+  "pending_shipping_fee_approval_count": 0,
+  "order_approval_summary": null,
+  "allowed_actions": [
+    "mark_ready",
+    "cancel"
+  ],
+  "payment_summary": {
+    "subtotal": 52,
+    "checkout_shipping_fee": 8,
+    "current_shipping_fee": 8,
+    "service_fee": 5.2,
+    "cashback": 0,
+    "total_paid": 65.2
+  },
+  "refunds": []
+}

@@ -41,6 +41,8 @@ import { RootState } from "@/redux/store";
 import { updateCreatorData } from "@/redux/slices/reportslice";
 import { useRouter } from "next/navigation";
 import LoadingState from "@/components/LoadingState";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const ReportOverview = () => {
   const dispatch = useDispatch();
@@ -253,10 +255,10 @@ const ReportOverview = () => {
     <div className="flex flex-col space-y-7">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]">Report</h2>
-          <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+          <PageTitle as="h2">Report</PageTitle>
+          <PageSubtitle>
           Send and Manage Creator Reports
-          </p>
+          </PageSubtitle>
         </div>
         <div>
           <Button

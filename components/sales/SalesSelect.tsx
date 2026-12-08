@@ -15,16 +15,17 @@ type SalesSelectProps = {
   colorOnly?: boolean;
   compact?: boolean;
   iconName?: string;
-  iconNamespace?: "sales" | "categories";
+  iconSize?: number;
+  iconNamespace?: "sales" | "categories" | "orders";
 };
 
-export function SalesSelect({ value, onChange, options, label, placeholder, className, menuClassName, colorOnly, compact, iconName = "chevron", iconNamespace = "sales" }: SalesSelectProps) {
+export function SalesSelect({ value, onChange, options, label, placeholder, className, menuClassName, colorOnly, compact, iconName = "chevron", iconSize = 20, iconNamespace = "sales" }: SalesSelectProps) {
   const selected = options.find((option) => option.value === value);
   return (
     <Select.Root value={value} onValueChange={onChange}>
       <Select.Trigger aria-label={label} className={cn("flex h-8 items-center justify-between gap-2 whitespace-nowrap rounded border border-[#F1F1F1] bg-white px-2 text-[14px] font-normal leading-6 text-[#5B5B5B] outline-none focus-visible:ring-1 focus-visible:ring-[#F75803]", className)}>
-        {colorOnly ? <><span className="h-5 w-5 shrink-0 rounded-full" style={{ backgroundColor: value }} /><span className="sr-only">{selected?.label || value}</span></> : <Select.Value placeholder={placeholder} />}
-        <Select.Icon asChild><span className="shrink-0"><DesignIcon namespace={iconNamespace} name={iconName} size={20} /></span></Select.Icon>
+        {colorOnly ? <><span className={cn("h-5 w-5 shrink-0 rounded-full", !selected?.color && "border border-[#C8C8C8]")} style={{ backgroundColor: selected?.color || "transparent" }} /><span className="sr-only">{selected?.label || value}</span></> : <Select.Value placeholder={placeholder} />}
+        <Select.Icon asChild><span className="shrink-0"><DesignIcon namespace={iconNamespace} name={iconName} size={iconSize} /></span></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Content position="popper" sideOffset={4} align="start" className={cn("INT400 z-50 max-h-[360px] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-md border border-[#E2E4E9] bg-white p-1 shadow-[0_2px_4px_#122B6914,0_4px_8px_#122B690A]", menuClassName)}>

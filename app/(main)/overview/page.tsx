@@ -16,6 +16,8 @@ import {
   salRevIcon,
   sellIcon,
 } from "@/svg";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // Types
 interface Stat {
@@ -290,12 +292,12 @@ const Overview = () => {
     <div className="space-y-8 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Overview
-        </h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        </PageTitle>
+        <PageSubtitle>
        Monitor your Marketplace Performance and Manage Creator Stores
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Stats – your exact styling retained */}

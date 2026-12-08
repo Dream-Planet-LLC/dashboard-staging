@@ -53,6 +53,8 @@ import {
   type SectionItem,
 } from "@/lib/api";
 import { toast } from "sonner";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 interface FeaturedProduct extends SectionItem {
   category: string;
@@ -804,12 +806,12 @@ const FeaturedProductsPage = () => {
       {/* Header */}
       <div className="flex items-start justify-between">
         <div>
-          <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+          <PageTitle as="h2">
             Featured Products
-          </h2>
-          <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+          </PageTitle>
+          <PageSubtitle>
             Curate Featured Product Collections and Categories
-          </p>
+          </PageSubtitle>
         </div>
         <Button
           onClick={handleNewFeature}

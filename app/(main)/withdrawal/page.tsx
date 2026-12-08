@@ -73,6 +73,8 @@ import { toast } from "sonner";
 import { useDebounce } from "@/hooks/useDebounce";
 import { fetchAdminUserDetails } from "@/lib/api";
 import { authenticatedFetch as fetch } from "@/lib/authenticatedApi";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // Types based on API documentation
 interface Withdrawal {
@@ -694,12 +696,12 @@ const WithdrawalPage = () => {
     <div className="space-y-2 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Withdrawals
-        </h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
           Manage and process creator withdrawal requests
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Stats Cards - show for automatic withdrawal */}

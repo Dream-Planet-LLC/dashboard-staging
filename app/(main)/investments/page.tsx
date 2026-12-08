@@ -5,6 +5,8 @@ import { userAnalytics } from "@/mock/row";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ColumnDef } from "@tanstack/react-table";
 import Image from "next/image";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const row = [
   {
@@ -144,10 +146,10 @@ const Investments = () => {
   return (
     <div className="flex flex-col space-y-7">
       <div>
-        <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]">Investment</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        <PageTitle as="h2">Investment</PageTitle>
+        <PageSubtitle>
         Track, View and Manage Investments
-        </p>
+        </PageSubtitle>
       </div>
       <div className="flex items-center space-x-[160px]">
         <div className="space-y-2">

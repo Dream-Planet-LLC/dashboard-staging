@@ -14,6 +14,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
+import { PageTitle } from "@/components/PageHeading";
+
 
 interface FileWithPreview {
   preview: string; // Cloudinary URL
@@ -63,7 +65,7 @@ const page = () => {
       </section>
       <section className="mt-5 grid grid-cols-6 space-x-4">
         <div className="bg-white px-5 py-10 col-span-4">
-          <h2 className="text-[24px] border-b pb-4 mb-6 ">Evaluation Report</h2>
+          <PageTitle as="h2" className="border-b pb-4 mb-6">Evaluation Report</PageTitle>
           <form className="space-y-[20px]">
             <div>
               <Label className="font-medium mb-[8px]">Subject</Label>

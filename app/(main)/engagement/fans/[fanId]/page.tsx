@@ -34,6 +34,8 @@ import {
 import { ChevronLeft, Info } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const ACTIVITY_PAGE_SIZE = 16;
 const PAYOUT_PAGE_SIZE = 5;
@@ -274,12 +276,12 @@ const FanProfilePage = ({ params }: { params: { fanId: string } }) => {
           <ChevronLeft className="h-4 w-4" />
           Back to Fan Directory
         </Link>
-        <h1 className="text-[24px] leading-8 tracking-[-1.5%] text-[#111810] INT500">
+        <PageTitle>
           Fan Profile Details
-        </h1>
-        <p className="mt-1 text-[14px] leading-6 tracking-[-1.5%] text-[#A8A8A8]">
+        </PageTitle>
+        <PageSubtitle>
           Examine individual rewards ledger, compliance, and user logs.
-        </p>
+        </PageSubtitle>
       </header>
 
       <section className="mt-5 rounded-[12px] border border-[#DADDE6] px-5 py-4">
@@ -771,10 +773,10 @@ const RequestError = ({
 
 const MissingFan = () => (
   <main className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-    <h1 className="text-2xl font-medium text-[#111810]">Fan not found</h1>
-    <p className="mt-2 text-sm text-[#808080]">
+    <PageTitle>Fan not found</PageTitle>
+    <PageSubtitle>
       This fan profile is no longer available.
-    </p>
+    </PageSubtitle>
     <Link
       href="/engagement/fans"
       className="mt-5 rounded-md bg-[#F75803] px-4 py-2 text-sm font-medium text-white"

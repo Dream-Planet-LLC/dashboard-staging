@@ -14,6 +14,8 @@ import { useEffect, useState } from "react";
 import LoadingState from "@/components/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 
 
@@ -129,10 +131,10 @@ const Forum = () => {
   return (
     <div className="flex flex-col space-y-7">
       <div>
-        <h2 className=" text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]"> Forum</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        <PageTitle as="h2"> Forum</PageTitle>
+        <PageSubtitle>
        View and Manage Forum Activities
-        </p>
+        </PageSubtitle>
       </div>
       <div>
         <div className="flex justify-between items-center">

@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test:catalog": "node __tests__/catalog.test.cjs"
+    "test:catalog": "node __tests__/catalog.test.cjs",
+    "test:orders": "node __tests__/orders.test.cjs",
+    "test:fulfillment": "node __tests__/fulfillment.test.cjs"
   },
   "dependencies": {
     "@next/font": "^14.2.5",

@@ -4,6 +4,8 @@ import LoadingState from "@/components/LoadingState";
 import { refreshIcon } from "@/svg";
 import { useState, useEffect } from "react";
 import { fetchBuyerPurchaseReference, BuyerPurchaseReferenceData } from "@/lib/api";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 // Types (using imported types from API)
@@ -123,12 +125,12 @@ const PurchasePreferencePage = () => {
     <div className="space-y-8 pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Purchase Preference
-        </h2>
-        <p className="mt-[2px] text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
           Analyze Purchase Preferences and Revenue Share
-        </p>
+        </PageSubtitle>
       </div>
 
       <div className="flex w-full gap-[24px]">

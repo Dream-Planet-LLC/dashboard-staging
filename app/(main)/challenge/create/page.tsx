@@ -20,6 +20,8 @@ import { Input } from "@/components/ui/input";
 import { useRouter } from "next/navigation";
 import useChallenge from "@/hooks/useChallenge";
 import GeneralDropzone from "@/components/GeneralDropzone";
+import { PageTitle } from "@/components/PageHeading";
+
 
 interface FileWithPreview {
   preview: string;
@@ -113,7 +115,7 @@ useEffect(() => {
             <span className="ml-[8px]">Go back to overview</span>
           </p>
           <div className="mt-[13.5px]">
-            <h2 className="text-2xl">Create Challenges</h2>
+            <PageTitle as="h2">Create Challenges</PageTitle>
           </div>
         </div>
 

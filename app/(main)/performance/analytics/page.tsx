@@ -34,6 +34,8 @@ import useForum from "@/hooks/useForum";
 import { useSelector } from "react-redux";
 import { RootState } from "@/redux/store";
 import LoadingState from "@/components/LoadingState";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const ForumAnalytics = () => {
   const [isSheetOpen, setIsSheetOpen] = useState(false);
@@ -221,10 +223,10 @@ const ForumAnalytics = () => {
   return (
       <div className="flex flex-col space-y-7">
       <div>
-        <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]"> Forum Analytics</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        <PageTitle as="h2"> Forum Analytics</PageTitle>
+        <PageSubtitle>
           Analyze Forum Performance and Member Activity
-        </p>
+        </PageSubtitle>
       </div>
       {/* <div className="flex items-center space-x-[50px] w-full">
         <div className="space-y-2">

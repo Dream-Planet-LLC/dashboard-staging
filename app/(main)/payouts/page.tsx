@@ -25,6 +25,8 @@ import {
 } from "@/lib/api";
 import { toast } from "sonner";
 import { useDebounce } from "@/hooks/useDebounce";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 const formatCurrency = (num: number) =>
@@ -206,12 +208,12 @@ const PayoutsPage = () => {
     <div className="pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Payouts
-        </h2>
-        <p className="mt-[2px] text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
      Track and manage all creator earnings
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Stats Cards */}

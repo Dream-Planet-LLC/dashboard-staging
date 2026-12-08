@@ -24,6 +24,8 @@ import {
 import { ChevronDown, UsersRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const compactNumber = new Intl.NumberFormat("en-US", {
   notation: "compact",
@@ -174,12 +176,12 @@ const EngagementOverviewPage = () => {
     <main className="mx-auto w-full space-y-8 bg-[#FFFFFF] pb-10">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-[24px] leading-8 text-[#111810] INT500">
+          <PageTitle>
             Engagement Overview
-          </h1>
-          <p className="mt-1 text-[14px] leading-6 text-[#A4A4A4] INT400">
+          </PageTitle>
+          <PageSubtitle>
             Monitor fan activity, rewards distribution, and platform health.
-          </p>
+          </PageSubtitle>
         </div>
 
         <Popover

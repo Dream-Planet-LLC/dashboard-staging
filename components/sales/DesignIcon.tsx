@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { CSSProperties } from "react";
 
 // Original vector assets exported from the supplied FigCraft files.
-export function DesignIcon({ name, size = 20, color, className, namespace = "sales" }: { name: string; size?: number; color?: string; className?: string; namespace?: "sales" | "categories" | "shipping" }) {
+export function DesignIcon({ name, size = 20, color, className, namespace = "sales" }: { name: string; size?: number; color?: string; className?: string; namespace?: "sales" | "categories" | "shipping" | "orders" }) {
   const url = `/icons/${namespace}/${name}.svg`;
   const style: CSSProperties = color ? {
     width: size, height: size, backgroundColor: color,

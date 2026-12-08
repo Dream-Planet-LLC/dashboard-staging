@@ -1,0 +1,81 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useFulfillmentOrder, FulfillmentOrderView } from "@/hooks/useFulfillmentOrder";
+import { useCatalogQuery } from "@/hooks/useCatalogQuery";
+import { fulfillmentApi } from "@/lib/fulfillmentApi";
+import { addressText, orderDate, orderMoney, orderNumber } from "@/lib/ordersApi";
+import { OrderDetail, ShipmentActionResult, ShipmentGroup } from "@/types/fulfillment";
+import { salesButton, salesInput, salesOutlineButton } from "./SalesPrimitives";
+import { CatalogRequestState } from "./CatalogRequestState";
+import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrdersPagination } from "./OrdersPagination";
+import { SalesTimeline } from "./SalesTimeline";
+import { ShipmentBooking } from "./ShipmentBooking";
+import { cn } from "@/lib/utils";
+
+function OrderActivityTab({ orderId }: { orderId: string }) {
+  const [page, setPage] = useState(1);
+  const result = useCatalogQuery(`order-activity-${orderId}-${page}`, signal => fulfillmentApi.activity(orderId, page, signal));
+  return <div className="space-y-4"><CatalogRequestState loading={result.loading} error={result.error} retry={result.reload} loadingLabel="Loading order activity…" />
+    {!result.loading && !result.error && <>{result.data?.docs.map(event => <article key={event.id} className="border-b border-[#E4E4E4] pb-4"><p className="font-medium capitalize">{event.event_type.replace(/_/g, " ")}</p><p className="text-xs text-[#808080]">{event.admin_name_snapshot || event.actor_type} · {orderDate(event.createdAt)}</p>{event.reason && <p className="mt-2">{event.reason}</p>}{event.before_values && <p className="mt-2 break-all text-xs text-[#808080]">Before: {JSON.stringify(event.before_values)}</p>}{event.after_values && <p className="mt-1 break-all text-xs text-[#808080]">After: {JSON.stringify(event.after_values)}</p>}</article>)}{!result.data?.docs.length && <p className="text-[#808080]">No order activity recorded.</p>}
+      {result.data && <OrdersPagination page={result.data.page} pageSize={result.data.limit} total={result.data.totalDocs} hasPrevious={result.data.hasPrevPage} hasNext={result.data.hasNextPage} onChange={setPage} />}</>}
+  </div>;
+}
+
+export function ShipmentControls({ order, group, view }: { order: OrderDetail; group: ShipmentGroup; view: FulfillmentOrderView }) {
+  const [reason, setReason] = useState("");
+  const [outcome, setOutcome] = useState<ShipmentActionResult>();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const actions = group.allowed_actions || [];
+  useEffect(() => { if (outcome?.status === "cancellation_pending" && group.status === "cancelled") setOutcome(undefined); }, [outcome, group.status]);
+  const dreamplanet = group.fulfillment_source === "dreamplanet" && order.fulfillment_source === "dreamplanet";
+  const manual = group.handover_type === "manual_dropoff" || group.provider_key === "manual";
+  const delivered = async () => { const result = await view.perform(() => fulfillmentApi.delivered(group.id)); if (result) setOutcome(result); };
+  const cancel = async () => { if (!reason.trim()) return; const result = await view.perform(() => fulfillmentApi.cancel(group.id, reason)); if (result) { setOutcome(result); if (result.status === "cancelled") setCancelOpen(false); } };
+  if (!dreamplanet) return <p className="text-xs text-[#808080]">This source is read-only in admin fulfillment.</p>;
+  return <div className="space-y-3">
+    <div className="flex flex-wrap gap-2">
+      {actions.includes("mark_ready") && <button type="button" disabled={view.blocked} onClick={() => void view.perform(() => fulfillmentApi.status(group.id, "ready_for_pickup"))} className={salesButton}>Ready to deliver</button>}
+      {actions.includes("mark_processing") && <button type="button" disabled={view.blocked} onClick={() => void view.perform(() => fulfillmentApi.status(group.id, "processing"))} className={salesOutlineButton}>Mark processing</button>}
+      {(actions.includes("prepare") || actions.includes("manual_dropoff")) && <Link href={`/shipping?order_id=${order.id}&shipment_group_id=${group.id}`} className={cn(salesOutlineButton, view.blocked && "pointer-events-none opacity-50")}>Arrange shipping</Link>}
+      {!manual && group.external_shipment_id && <button type="button" disabled={view.blocked} onClick={() => void view.perform(() => fulfillmentApi.refresh(group.id))} className={salesOutlineButton}>Refresh tracking</button>}
+      {manual && group.status === "in_transit" && <button type="button" disabled={view.blocked} onClick={() => void delivered()} className={salesButton}>Confirm manual delivery received</button>}
+      {actions.includes("cancel") && <button type="button" disabled={view.blocked} onClick={() => setCancelOpen(!cancelOpen)} className={cn(salesOutlineButton, "text-[#C83532]")}>Cancel shipment</button>}
+    </div>
+    {cancelOpen && actions.includes("cancel") && <div className="space-y-2 rounded-lg border border-[#E4E4E4] p-3"><label className="block"><span className="mb-1 block">Cancellation reason*</span><textarea aria-label={`Cancellation reason for shipment ${group.id}`} value={reason} onChange={event => setReason(event.target.value)} disabled={view.blocked} className={cn(salesInput, "h-20 resize-y")} /></label><p className="text-xs text-[#808080]">The buyer receives this reason. A confirmed paid refund is credited to their wallet.</p><button type="button" disabled={view.blocked || !reason.trim()} onClick={() => void cancel()} className={cn(salesButton, "bg-[#C83532]")}>Confirm cancellation</button></div>}
+    {outcome && <p role="status" className="rounded-lg bg-[#FFEEE6] p-3 text-[#7E2D02]">{outcome.status === "cancellation_pending" ? "Courier cancellation is pending. No completed refund is confirmed yet. This view checks for updates; cancellation can be retried when allowed." : outcome.status === "cancelled" ? `Shipment cancelled. Buyer wallet credit: ${orderMoney(orderNumber(outcome.wallet_refund_amount), outcome.currency)}.` : `Shipment status: ${outcome.status.replace(/_/g, " ")}.`}</p>}
+  </div>;
+}
+
+export function OrderDetailContent({ orderId, onUpdated }: { orderId: string; onUpdated?: () => void }) {
+  const view = useFulfillmentOrder(orderId, onUpdated);
+  return <FulfillmentOrderContent view={view} />;
+}
+
+export function FulfillmentOrderContent({ view, shippingGroupId }: { view: FulfillmentOrderView; shippingGroupId?: number }) {
+  const [tab, setTab] = useState("Details");
+  const order = view.data;
+  const currency = order?.shipment_groups[0]?.currency || "USD";
+  const shippingGroup = order?.shipment_groups.find(group => group.id === shippingGroupId);
+  return <div className="INT400 min-w-0 space-y-5 text-[14px] leading-6 text-[#111810]">
+    <CatalogRequestState loading={view.loading} error={view.error} retry={view.reload} loadingLabel="Loading order details…" />
+    {view.actionError && <p role="alert" className="rounded-lg bg-red-50 p-3 text-[#C83532]">{view.actionError}</p>}
+    {order && <>
+      <header className="space-y-2"><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-medium">Order #{order.id}</h2><OrderStatusBadge status={order.status} /><button type="button" onClick={view.reload} disabled={view.busy} className={salesOutlineButton}>Reload order</button></div><p className="text-[#808080]">Placed {orderDate(order.createdAt)} · Payment {order.payment_status || "not available"}</p></header>
+      {order.requires_shipping_fee_approval && <div role="status" className="rounded-lg bg-[#FFEEE6] p-4 text-[#7E2D02]"><p>Waiting for buyer approval of the shipping-fee increase.</p>{order.order_approvals.map(approval => <p key={approval.id} className="text-xs">Approval #{approval.id}: {approval.status || "pending"}{approval.additional_amount != null && ` · ${orderMoney(orderNumber(approval.additional_amount), currency)}`}{approval.expires_at && ` · Expires ${approval.expires_at}`}</p>)}</div>}
+      {shippingGroupId != null ? shippingGroup ? <><ShipmentControls order={order} group={shippingGroup} view={view} />{order.fulfillment_source === "dreamplanet" && shippingGroup.fulfillment_source === "dreamplanet" ? <ShipmentBooking key={shippingGroup.id} order={order} shipment={shippingGroup} view={view} /> : <p>This order source is read-only.</p>}</> : <p role="alert">This shipment does not belong to the selected order.</p> : <>
+        <div role="tablist" aria-label="Order details view" className="flex gap-3 border-b border-[#E4E4E4]">{["Details", "Timeline", "Activity"].map(value => <button type="button" role="tab" key={value} aria-selected={tab === value} onClick={() => setTab(value)} className={cn("border-b px-1 pb-3", tab === value ? "border-[#F75803] text-[#111810]" : "border-transparent text-[#808080]")}>{value}</button>)}</div>
+        {tab === "Details" && <>
+          <section className="space-y-4"><h3 className="font-medium text-[#808080]">Item Summary</h3>{order.items.map(item => <article key={item.id} className="space-y-2 border-b border-[#F1F1F1] pb-4"><div className="flex items-start gap-3">{(item.image || item.cover_image) && <img src={item.image || item.cover_image} alt={item.item_title} className="h-12 w-12 shrink-0 rounded-sm object-cover" />}<div className="min-w-0 flex-1"><p className="font-medium">{item.item_title}</p><p className="text-xs text-[#808080]">{[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(" · ")}</p><p>{orderMoney(orderNumber(item.line_total ?? (orderNumber(item.unit_price) === null ? null : Number(item.unit_price) * item.quantity)), currency)}</p>{item.fulfillment_snapshot?.catalog_listing_id && <Link className="text-xs text-[#F75803]" href={`/listings/${item.fulfillment_snapshot.catalog_listing_id}`}>View source listing</Link>}</div></div>{[item.fulfillment_snapshot?.print_artwork_image, item.fulfillment_snapshot?.product_mockup_image].filter((url): url is string => !!url && /^https?:\/\//i.test(url)).map((url, index) => <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-xs text-[#F75803]"><img src={url} alt={index === 0 ? "Purchased artwork" : "Product mockup"} className="h-16 w-16 rounded object-contain" />Open artwork / mockup</a>)}</article>)}</section>
+          <section><h3 className="mb-3 font-medium text-[#808080]">Payment summary</h3><dl className="space-y-2">{[{ name: "Subtotal", value: order.payment_summary?.subtotal }, { name: "Checkout shipping", value: order.payment_summary?.checkout_shipping_fee }, { name: "Current shipping", value: order.payment_summary?.current_shipping_fee }, { name: "Service fee", value: order.payment_summary?.service_fee }, { name: "Cashback", value: order.payment_summary?.cashback }, { name: "Total paid", value: order.payment_summary?.total_paid }].map(line => <div key={line.name} className="flex justify-between gap-3"><dt className="text-[#808080]">{line.name}</dt><dd>{orderMoney(orderNumber(line.value), currency)}</dd></div>)}</dl><p className="mt-2 text-xs text-[#808080]">{order.payment_method || "Payment method not available"}</p></section>
+          <section className="space-y-4"><h3 className="font-medium text-[#808080]">Shipments</h3>{order.shipment_groups.map(group => <article key={group.id} className="space-y-3 rounded-lg border border-[#E4E4E4] p-4"><p className="font-medium">Shipment #{group.id} · {(group.status || "").replace(/_/g, " ")}</p>{group.ready_at && <p className="text-xs text-[#808080]">Ready {orderDate(group.ready_at)}</p>}<p>Pickup: {addressText(group.pickup_address_snapshot) || "Not available"}</p><p>Ship to: {addressText(group.delivery_address_snapshot) || "Not available"}</p>{group.delivery_address_snapshot?.phone_number && <p>{group.delivery_address_snapshot.phone_number}</p>}{group.courier?.name && <p>Courier: {group.courier.name}</p>}{group.external_tracking_number && <p>Tracking: {group.external_tracking_number}</p>}{[{ url: group.external_tracking_url, label: "Track shipment" }, { url: group.external_label_url, label: "Shipping label" }].filter(link => link.url && /^https?:\/\//i.test(link.url)).map(link => <a key={link.label} href={link.url!} target="_blank" rel="noopener noreferrer" className="mr-3 text-[#F75803] underline">{link.label}</a>)}<ShipmentControls order={order} group={group} view={view} /></article>)}</section>
+          <section><h3 className="mb-3 font-medium text-[#808080]">Refunds</h3>{order.refunds.map(refund => <article key={refund.id} className="mb-3 rounded-lg border p-3"><p>{orderMoney(orderNumber(refund.amount), refund.currency)} · {refund.method || "No payment refund"} · {refund.status}</p>{refund.reason && <p className="text-[#808080]">{refund.reason}</p>}</article>)}{!order.refunds.length && <p className="text-[#808080]">No refunds recorded.</p>}{order.status === "cancelled" && (orderNumber(order.payment_summary.total_paid) || 0) > 0 && order.fulfillment_source === "dreamplanet" && <p className="mt-3 text-xs text-[#808080]">Paid source stock is not restocked automatically. Review reusable units in the source listing inventory.</p>}</section>
+        </>}
+        {tab === "Timeline" && <section className="space-y-4"><p className="text-[#808080]">Current milestone: {(order.current_milestone || order.tracking?.current_milestone || "Not available").replace(/_/g, " ")}</p>{order.tracking?.production_estimate && <p>Preparation: {order.tracking.production_estimate.min_days}–{order.tracking.production_estimate.max_days} calendar days</p>}{order.tracking?.delivery_estimate && <p>Delivery estimate: {order.tracking.delivery_estimate.min_days}–{order.tracking.delivery_estimate.max_days} days</p>}<SalesTimeline items={(order.tracking?.milestones || []).map(event => ({ title: `${event.milestone.replace(/_/g, " ")} · ${event.source}${event.is_inferred ? " (inferred)" : ""}`, date: event.occurred_at }))} />{!order.tracking?.milestones?.length && <p className="text-[#808080]">No milestones recorded.</p>}</section>}
+        {tab === "Activity" && <OrderActivityTab key={order.id} orderId={String(order.id)} />}
+      </>}
+    </>}
+  </div>;
+}

@@ -14,6 +14,8 @@ import { useRouter } from "next/navigation";
 import LoadingState from "@/components/LoadingState";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const UserAnalytics = () => {
   
@@ -251,10 +253,10 @@ useEffect(() => {
     <div className="flex flex-col space-y-7">
       <div>
         
-        <h2 className="text-[#111810] font-medium INT500 text-[24px] leading-[32px] tracking-[-1.5%]"> User Analytics</h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 text-[14px] leading-[20px] tracking-[-1.8%]">
+        <PageTitle as="h2"> User Analytics</PageTitle>
+        <PageSubtitle>
       View General User Analytics 
-        </p>
+        </PageSubtitle>
       </div>
       <div className="flex items-center space-x-[121px]">
         <div className="space-y-2">

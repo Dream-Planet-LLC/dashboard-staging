@@ -16,6 +16,8 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import useLogin from "@/hooks/login";
 import { toast } from "sonner";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const changePassword = () => {
   const { changePassword, isOpen, setisOpen, loading } = useLogin();
@@ -52,10 +54,10 @@ const changePassword = () => {
     <div>
       <div className="flex w-3/6 flex-col space-y-[32px]">
         <div>
-          <h2 className="text-2xl">Change Password</h2>
-          <p className="text-[14px] text-[#A8A8A8]">
+          <PageTitle as="h2">Change Password</PageTitle>
+          <PageSubtitle>
             Its a good idea to use a password you are not using elsewhere
-          </p>
+          </PageSubtitle>
         </div>
         <div className="space-y-[40px]">
           <div className="w-full space-y-2">

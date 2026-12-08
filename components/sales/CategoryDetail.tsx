@@ -18,6 +18,8 @@ import { useCatalogQuery, useCatalogSearch } from "@/hooks/useCatalogQuery";
 import { CatalogRequestState } from "./CatalogRequestState";
 import { useListings } from "./ListingsProvider";
 import { cn } from "@/lib/utils";
+import { PageTitle } from "@/components/PageHeading";
+
 
 const menuStyle = "INT400 space-y-1 rounded-xl border-0 bg-white p-2 text-[14px] leading-6 shadow-[0_16px_40px_-8px_#585C5F29]";
 const menuItem = "flex h-10 cursor-pointer items-center gap-2 rounded p-2 text-[14px] font-normal leading-6 text-[#373737] focus:bg-[#F7F7F7]";
@@ -62,7 +64,7 @@ export function CategoryDetail({ category, onRefresh }: { category: Category; on
         <div className="flex min-w-0 items-start gap-6">
           <CategoryMedia media={category.picture} label={category.name} className="h-[104px] w-40 shrink-0" />
           <div className="min-w-0">
-            <h1 className="text-[24px] font-medium leading-8 tracking-[-0.015em]">{category.name}</h1>
+            <PageTitle>{category.name}</PageTitle>
             <div className="mt-3 flex h-6 items-center gap-3"><span className="text-[#808080]">{category.productCount} products</span><span className="h-[3px] w-[3px] rounded-full bg-[#E4E4E4]" /><span className={cn("rounded-full px-2 py-1 text-[12px] font-medium leading-4 tracking-[0.06em] text-white", category.status === "PUBLISHED" ? "bg-[#2BAC47]" : "bg-[#808080]")}>{category.status}</span></div>
             <div className="mt-3 flex flex-wrap items-center gap-4 text-[#808080]"><span>Created by {category.createdBy}</span><span aria-hidden="true" className="h-4 w-px bg-[#C8C8C8]" /><span className="flex items-center gap-2"><CategoryIcon name="calendar" size={20} />{date(category.createdAt)}</span><span aria-hidden="true" className="h-4 w-px bg-[#C8C8C8]" /><span className="flex items-center gap-2"><CategoryIcon name="clock" size={20} />Last updated {date(category.updatedAt)}</span></div>
           </div>

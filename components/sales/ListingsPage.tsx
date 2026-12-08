@@ -13,6 +13,8 @@ import { useListings } from "./ListingsProvider";
 import { MediaPreview, listingPrice, salesButton, salesOutlineButton, SalesPagination, SalesSearch, StatusBadge } from "./SalesPrimitives";
 import { Listing, ListingCategory, ListingStatus } from "@/types/listings";
 import { cn } from "@/lib/utils";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 export default function ListingsPage() {
   const { revision, setStatus, deleteListing } = useListings();
@@ -56,8 +58,8 @@ export default function ListingsPage() {
   return (
     <div className="INT400 flex min-h-[calc(100vh-136px)] flex-col gap-5 pb-4 text-[14px] leading-6 lg:min-h-[874px]">
       <header>
-        <h1 className="text-[24px] font-medium leading-8 tracking-[-0.015em] text-[#111810]">Listings</h1>
-        <p className="mt-0.5 leading-6 tracking-[-0.018em] text-[#A8A8A8]">Items published for creators to list for their fans</p>
+        <PageTitle>Listings</PageTitle>
+        <PageSubtitle>Items published for creators to list for their fans</PageSubtitle>
       </header>
 
       <div className="flex flex-wrap items-center justify-between gap-4">

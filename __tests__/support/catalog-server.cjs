@@ -8,6 +8,10 @@ function createCatalogServer() {
   const listings = Array.from({ length: 25 }, (_, index) => ({ id: index + 1, name: "Catalog shirt " + (index + 1), description: "Fixture shirt description", base_price: 20, images: [{ url: "https://example.com/shirt.jpg", is_primary: true }], category_ids: index === 0 ? [1, 2] : [1], status: "published", created_by: 1, creator: { id: 1, first_name: "Catalog", last_name: "Tester" }, createdAt: date, updatedAt: date }));
   const variants = new Map(listings.map(listing => [listing.id, [{ id: randomUUID(), listing_id: listing.id, color_name: "Black", color_hex: "#000000", size: "M", price_override: null, on_hand_units: 10, reserved_units: listing.id === 2 ? 2 : 0, createdAt: date, updatedAt: date }]]));
   const events = new Map(listings.map(listing => [listing.id, [{ id: listing.id, listing_id: listing.id, event_type: "listing_created", actor_id: 1, actor: listing.creator, createdAt: date, changes: { name: listing.name, base_price: 20, status: "published" } }]]));
+  const packages = [
+    { id: 1, name: "Small box", type: "box", description: "Small documents", length: 27.6, width: 31.1, height: 3.8, weight: 1, size_unit: "cm", weight_unit: "kg", images: [], provider: "terminal_africa", provider_package_id: "fixture-package-id", provider_package_code: "fixture-box-code" },
+    { id: 2, name: "Medium box", type: "box", description: null, length: 29.2, width: 33, height: 6, weight: 2, size_unit: "cm", weight_unit: "kg", images: [], provider: "terminal_africa", provider_package_id: "fixture-medium-id", provider_package_code: "fixture-medium-code" },
+  ];
   let failure;
   const categoryDto = category => ({ ...category, listings_count: listings.filter(listing => listing.category_ids.includes(category.id)).length });
   const variantDto = variant => { const listing = listings.find(item => item.id === variant.listing_id); return { ...variant, effective_price: variant.price_override ?? listing.base_price, available_units: variant.on_hand_units - variant.reserved_units }; };
@@ -41,6 +45,12 @@ function createCatalogServer() {
     if (route === "admin-settings/login-admin") { ok({ token: "catalog-test-token", admin: { id: 1, first_name: "Catalog", last_name: "Tester", email: "catalog@example.test" }, role: { id: 1, features: ["full_access"] } }); return; }
     if (request.headers.authorization !== "Bearer catalog-test-token") { error(401, "Unauthorized"); return; }
     if (request.method !== "POST" || request.url.includes("?")) { error(400, "Expected POST JSON without query parameters"); return; }
+    if (route === "order/packages/get-all") { send(200, { error: false, message: "Packages retrieved successfully", data: { packages: paginate(packages, body) } }); return; }
+    if (route === "order/packages/create") {
+      if (["length", "width", "height", "weight"].some(key => !(body[key] > 0))) { error(400, "Package dimensions must be positive."); return; }
+      const saved = { id: Math.max(...packages.map(item => item.id)) + 1, provider: "terminal_africa", provider_package_id: "provider-fixture-id", provider_package_code: "provider-fixture-code", description: null, images: [], ...body };
+      packages.push(saved); send(200, { error: false, message: "Package created successfully", data: { package: saved } }); return;
+    }
     const category = categories.find(item => item.id === (body.id ?? body.category_id));
     const listing = listings.find(item => item.id === body.id);
     const filter = rows => rows.filter(item => (!body.searchString || (item.name || "").toLowerCase().includes(body.searchString.trim().toLowerCase())) && (!body.status || body.status === "all" || item.status === body.status));
@@ -86,7 +96,7 @@ function createCatalogServer() {
     else if (route === "listings/admin/delete") { if ((variants.get(listing.id) || []).some(item => item.reserved_units)) error(409, "Reserved stock prevents listing deletion."); else { listings.splice(listings.indexOf(listing), 1); variants.delete(listing.id); events.delete(listing.id); ok({}); } }
     else error(404, "Fixture endpoint not found.");
   });
-  return { server, requests, categories, listings, variants, failNext: (status, message, extra) => { failure = { status, message, extra }; } };
+  return { server, requests, categories, listings, variants, packages, failNext: (status, message, extra) => { failure = { status, message, extra }; } };
 }
 module.exports = { createCatalogServer };
 if (require.main === module) {

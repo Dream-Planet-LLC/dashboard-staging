@@ -10,6 +10,8 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { useSelector } from "react-redux";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 const page = () => {
   const formatDateTime = (dateString?: string) => {
@@ -53,10 +55,10 @@ const page = () => {
       <section className="mt-5 grid grid-cols-6 space-x-4">
         <div className="bg-white px-5 py-10 col-span-4 h-[90vh] flex flex-col">
           <div className="pb-[16px] border-b">
-            <h2 className="text-[24px]">Evaluation Report</h2>
-            <p className="text-[#5B5B5B] text-[12px]">
+            <PageTitle as="h2">Evaluation Report</PageTitle>
+            <PageSubtitle>
               {formatDateTime(activeReport?.createdAt)}
-            </p>
+            </PageSubtitle>
           </div>
           <div className="mt-[20px]">
             <h3 className="text-[#10002E] font-medium">

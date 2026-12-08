@@ -1,3 +1,5 @@
+
+import { PageTitle } from "@/components/PageHeading";
 export default function SendFormPage() {
 
   return (
@@ -5,7 +7,7 @@ export default function SendFormPage() {
 
       {/* PAGE HEADER */}
       <div className="w-full border-b py-4 px-4 flex justify-between items-center">
-        <h1 className="font-medium text-[18px]">Send Form</h1>
+        <PageTitle>Send Form</PageTitle>
       </div>
 
       {/* PAGE CONTENT */}

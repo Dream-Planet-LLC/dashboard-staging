@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/dialog";
 import { X } from "lucide-react";
 import { checkMarkIcon, MailIcon, PhoneIcon, requestIcon } from "@/svg";
+import { PageTitle, PageSubtitle } from "@/components/PageHeading";
+
 
 // ────────────────────────────────────────────────
 // Types
@@ -324,12 +326,12 @@ const HireMarketplacePage = () => {
     <div className="pb-10">
       {/* Header */}
       <div>
-        <h2 className="text-[#111810] INT500 font-medium text-[24px] leading-[32px] tracking-[-1.5%]">
+        <PageTitle as="h2">
           Hire Marketplace
-        </h2>
-        <p className="mt-1.5 text-[#A8A8A8] INT400 font-normal text-[14px] tracking-[-1.8%] leading-[20px]">
+        </PageTitle>
+        <PageSubtitle>
          Process pending hire requests and track active project milestones.
-        </p>
+        </PageSubtitle>
       </div>
 
       {/* Stats Cards */}

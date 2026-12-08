@@ -10,6 +10,8 @@ import { catalogApi } from "@/lib/catalogApi";
 import { useCatalogQuery, useCatalogSearch } from "@/hooks/useCatalogQuery";
 import { CatalogRequestState } from "./CatalogRequestState";
 import { SalesPagination } from "./SalesPrimitives";
+import { PageTitle } from "@/components/PageHeading";
+
 
 export default function CategoriesPage() {
   const { revision } = useCategories();
@@ -29,7 +31,7 @@ export default function CategoriesPage() {
 
   return <div className="INT400 flex flex-col gap-5 text-[14px] leading-6">
     <header className="flex flex-wrap items-center justify-between gap-4">
-      <h1 className="text-[24px] font-medium leading-8 tracking-[-0.015em] text-[#111810]">Categories {summary && `(${summary.all})`}</h1>
+      <PageTitle>Categories {summary && `(${summary.all})`}</PageTitle>
       <div className="flex flex-wrap items-center gap-3"><CategorySearch value={query} onChange={value => { setQuery(value); setPage(1); }} /><button onClick={() => setCreating(true)} className={`${categoryPrimary} w-[140px]`}><CategoryIcon name="plus" size={16} />New collection</button></div>
     </header>
     <Tabs value={tab} onValueChange={value => { setTab(value); setPage(1); }}><TabsList className="flex h-[41px] justify-start gap-10 rounded-none border-b border-[#F1F1F1] bg-transparent p-0"><TabsTrigger value="all" className={`${categoryTab} min-w-[54px] justify-start`}>All {summary && `(${summary.all})`}</TabsTrigger><TabsTrigger value="PUBLISHED" className={`${categoryTab} min-w-[108px] justify-start`}>Published {summary && `(${summary.published})`}</TabsTrigger><TabsTrigger value="ARCHIVED" className={`${categoryTab} min-w-[101px] justify-start`}>Archived {summary && `(${summary.archived})`}</TabsTrigger></TabsList></Tabs>
