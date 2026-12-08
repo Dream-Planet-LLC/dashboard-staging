@@ -21,6 +21,34 @@ test("Google selection supplies actual coordinates, street/city/country, optiona
   const result = pickupFromGoogle(place, { contact_name: "Test Fulfillment" }); assert.equal(result.latitude, 0); assert.equal(result.longitude, 3.4); assert.equal(result.address1, "10 Test Street"); assert.equal(result.city, "Lagos"); assert.equal(result.country_code, "NG"); assert.equal(result.state_code, "LA"); assert.equal(result.zip_code, "100001"); assert.equal(result.contact_name, "Test Fulfillment");
   assert.throws(() => pickupFromGoogle({ ...place, location: undefined }, { contact_name: "Test" })); assert.throws(() => pickupFromGoogle({ ...place, addressComponents: [] }, { contact_name: "Test" }));
 });
+test("Google Maps loads the renamed browser key and requires GOOGLE_MAPS_API_KEY", async () => {
+  const previousWindow = global.window, previousDocument = global.document;
+  const previousKey = process.env.GOOGLE_MAPS_API_KEY, previousLegacyKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const library = { AutocompleteSuggestion: {}, AutocompleteSessionToken: class {} };
+  let scriptUrl;
+  try {
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = "legacy-test-key";
+    delete process.env.GOOGLE_MAPS_API_KEY;
+    await assert.rejects(load("lib/googlePlaces.ts").loadGooglePlaces(), /not configured/);
+    process.env.GOOGLE_MAPS_API_KEY = "renamed-test-key";
+    global.window = {};
+    global.document = {
+      createElement: () => ({ remove() {} }),
+      head: { appendChild(script) {
+        scriptUrl = new URL(script.src);
+        global.window.google = { maps: { importLibrary: async name => { assert.equal(name, "places"); return library; } } };
+        global.window.__dreamplanetPlacesLoaded();
+      } },
+    };
+    assert.equal(await load("lib/googlePlaces.ts").loadGooglePlaces(), library);
+    assert.equal(scriptUrl.origin, "https://maps.googleapis.com"); assert.equal(scriptUrl.searchParams.get("key"), "renamed-test-key");
+    assert.equal(scriptUrl.searchParams.get("libraries"), "places");
+  } finally {
+    global.window = previousWindow; global.document = previousDocument;
+    if (previousKey === undefined) delete process.env.GOOGLE_MAPS_API_KEY; else process.env.GOOGLE_MAPS_API_KEY = previousKey;
+    if (previousLegacyKey === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY; else process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY = previousLegacyKey;
+  }
+});
 test("detail, shipment queue and activity keep order and shipment IDs distinct and use authenticated JSON", async () => {
   const order = await fulfillmentApi.detail(101); assert.equal(order.id, 101); assert.equal(order.shipment_groups[0].id, 501); assert.equal(order.items[0].size, "M");
   const queue = await fulfillmentApi.orderShipments(101); assert.equal(queue[0].id, 501); assert.deepEqual(queue[0].allowed_actions, ["mark_ready", "cancel"]);

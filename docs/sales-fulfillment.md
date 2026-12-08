@@ -4,7 +4,7 @@ The dashboard uses the existing admin session and `NEXT_PUBLIC_BASE_URL`, retain
 
 ## Setup
 
-- Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in the local and deployment environments. The supplied key is stored only in the ignored local `.env.local`, not in source code.
+- Set `GOOGLE_MAPS_API_KEY` in the local and deployment environments. Keep its value in the environment settings, not source code. `next.config.mjs` explicitly exposes this variable for the Google Maps browser SDK, so the key remains browser-visible and requires website/API restrictions.
 - Enable Maps JavaScript API and Places API (New) for that key. Browser website restrictions must allow the dashboard origins. Restart the development server or rebuild the deployment after changing the variable.
 - Selecting a Google suggestion obtains the real coordinates, street, city, country and available region/postcode metadata. Contact name remains editable and is required; saved contacts are preserved, with the signed-in admin name used as the initial value for a new contact. Phone and email are optional.
 - Editing address text invalidates the previously selected coordinates. An unselected address cannot be submitted. Clearing the address sends null; unchanged addresses are omitted during edits.

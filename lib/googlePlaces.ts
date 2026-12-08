@@ -8,7 +8,7 @@ type MapsWindow = Window & { __dreamplanetPlacesLoaded?: () => void; google?: { 
 let loading: Promise<PlacesLibrary> | undefined;
 export function loadGooglePlaces(): Promise<PlacesLibrary> {
   if (loading) return loading;
-  const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
   if (!apiKey) return Promise.reject(new Error("Address suggestions are not configured. Contact your administrator."));
   loading = new Promise<void>((resolve, reject) => {
     const mapsWindow = window as MapsWindow;
