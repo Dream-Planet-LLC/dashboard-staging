@@ -5,7 +5,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { packagingPresets, PackagingPreset } from "@/constants/packaging";
 import { useCatalogQuery } from "@/hooks/useCatalogQuery";
 import { CatalogError, catalogErrorMessage } from "@/lib/catalogApi";
-import { isFulfillablePackage, resolvePackagingPreset, savedPackageLabel } from "@/lib/packagingPresets";
+import { isFulfillablePackage, matchesPackagingPreset, resolvePackagingPreset, savedPackageLabel } from "@/lib/packagingPresets";
 import { packageSummary, shippingPackagesApi } from "@/lib/shippingPackagesApi";
 import { ShippingPackage } from "@/types/shippingPackages";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { CatalogRequestState } from "./CatalogRequestState";
 import { salesInput, salesOutlineButton } from "./SalesPrimitives";
 
 const emptyDimensions = { length: "", width: "", height: "", weight: "" };
-const cardClass = "flex h-[180px] min-w-0 flex-col gap-2.5 rounded-lg border p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#F75803]";
+const cardClass = "flex h-[168px] min-w-0 flex-col gap-2.5 rounded-lg border p-4 text-left outline-none transition-colors hover:border-[#F75803] focus-visible:ring-2 focus-visible:ring-[#F75803] disabled:cursor-not-allowed disabled:opacity-50";
 const dimensionsOf = (item: ShippingPackage) => ({ length: String(item.length), width: String(item.width), height: String(item.height), weight: String(item.weight) });
 
 function PackageRadio({ checked }: { checked: boolean }) {
@@ -36,8 +36,7 @@ export function ListingPackaging({ value, onChange, disabled }: { value: number 
   const checkedData = useRef<ShippingPackage[] | undefined>();
   const packages = Array.from(new Map([...(result.data ?? []), ...created].map(item => [item.id, item])).values());
   const standardChoices = packagingPresets.map(preset => ({ preset, record: resolvePackagingPreset(packages, preset, value) }));
-  const standardIds = new Set(standardChoices.flatMap(choice => choice.record ? [choice.record.id] : []));
-  const savedCustoms = packages.filter(item => !standardIds.has(item.id));
+  const savedCustoms = packages.filter(item => isFulfillablePackage(item) && !packagingPresets.some(preset => matchesPackagingPreset(item, preset)));
   const selectedCustom = lastCustom || savedCustoms.find(item => item.id === value);
   const choicesDisabled = disabled || saving || result.loading || !!result.error;
   const applySaved = (saved: ShippingPackage) => {
@@ -84,7 +83,7 @@ export function ListingPackaging({ value, onChange, disabled }: { value: number 
 
   return <>
     <CatalogRequestState loading={result.loading} error={result.error} retry={result.reload} loadingLabel="Loading packaging…" />
-    <div role="radiogroup" aria-label="Packaging options" className="grid grid-cols-1 gap-x-4 gap-y-5 md:grid-cols-2">
+    <div role="radiogroup" aria-label="Packaging options" className="grid grid-cols-1 gap-4 md:grid-cols-2">
       {standardChoices.map(({ preset, record }) => {
         const checked = !!record && value === record.id;
         return <button type="button" key={preset.key} role="radio" aria-label={preset.name} aria-checked={checked} disabled={choicesDisabled} onClick={() => chooseStandard(preset, record)} className={cn(cardClass, checked ? "border-[#F75803] bg-[#FFEEE6]" : "border-[#E4E4E4] bg-white")}>
@@ -92,15 +91,15 @@ export function ListingPackaging({ value, onChange, disabled }: { value: number 
           <span className="min-w-0"><span className="block text-[16px] font-medium leading-6 tracking-[-0.015em]">{preset.name}</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">{preset.description}</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">{preset.dimensionsLabel}</span></span>
         </button>;
       })}
-      <div className={cn(cardClass, "border-dashed border-[#C8C8C8] bg-white")}>
-        <div className="flex h-14 shrink-0 items-center justify-between"><img src="/images/packaging/custom-package.png" alt="" className="h-14 w-[88px] object-contain object-left" /><button type="button" disabled={choicesDisabled} aria-label="Set custom package dimensions" aria-haspopup="dialog" onClick={editCustom} className="rounded outline-none focus-visible:ring-2 focus-visible:ring-[#F75803]"><DesignIcon name="chevron-right" size={20} color="#F75803" /></button></div>
-        <div><p className="text-[16px] font-medium leading-6 tracking-[-0.015em]">Custom package</p><p className="mt-0.5 text-[12px] leading-4 text-[#5B5B5B]">{selectedCustom ? packageSummary(selectedCustom) : "Custom dimensions"}</p><button type="button" onClick={editCustom} disabled={choicesDisabled} className="mt-0.5 text-[14px] leading-5 text-[#F75803]">Edit dimensions</button></div>
-      </div>
+      <button type="button" disabled={choicesDisabled} aria-label="Custom package — edit dimensions" aria-haspopup="dialog" onClick={editCustom} className={cn(cardClass, "border-dashed border-[#C8C8C8] bg-white")}>
+        <span className="flex h-14 w-full shrink-0 items-center justify-between"><img src="/images/packaging/custom-package.png" alt="" className="h-14 w-[88px] object-contain object-left" /><DesignIcon name="chevron-right" size={20} color="#F75803" /></span>
+        <span><span className="block text-[16px] font-medium leading-6 tracking-[-0.015em]">Custom package</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">{selectedCustom ? packageSummary(selectedCustom) : "Custom dimensions"}</span><span className="mt-0.5 block text-[14px] leading-5 text-[#F75803]">Edit dimensions</span></span>
+      </button>
       {savedCustoms.map(item => {
         const checked = value === item.id;
         return <button type="button" key={item.id} role="radio" aria-label={`Saved package: ${savedPackageLabel(item)}`} aria-checked={checked} disabled={choicesDisabled || !isFulfillablePackage(item)} onClick={() => { setLastCustom(item); onChange(item.id); }} className={cn(cardClass, checked ? "border-[#F75803] bg-[#FFEEE6]" : "border-[#E4E4E4] bg-white")}>
           <span className="flex h-14 w-full shrink-0 items-center justify-between"><img src="/images/packaging/custom-package.png" alt="" className="h-14 w-[88px] object-contain object-left" /><PackageRadio checked={checked} /></span>
-          <span><span className="block text-[16px] font-medium leading-6 tracking-[-0.015em]">{savedPackageLabel(item)}</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">{item.length} x {item.width} x {item.height} {item.size_unit}</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">{isFulfillablePackage(item) ? "Custom dimension" : "Incomplete provider packaging; create a configured package"}</span></span>
+          <span><span className="block text-[16px] font-medium leading-6 tracking-[-0.015em]">{savedPackageLabel(item)}</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">{packageSummary(item)}</span><span className="mt-0.5 block text-[12px] leading-4 text-[#5B5B5B]">Saved custom package</span></span>
         </button>;
       })}
     </div>

@@ -7,7 +7,7 @@ import { DesignIcon } from "./DesignIcon";
 import { VariantEditor } from "./VariantEditor";
 import { ProductImages } from "./ProductImages";
 import { Switch } from "@/components/ui/switch";
-import { allCategoryOptions, catalogApi, CatalogError, CatalogRequestDiagnostic, catalogErrorMessage } from "@/lib/catalogApi";
+import { allCategoryOptions, CatalogError, CatalogRequestDiagnostic, catalogErrorMessage } from "@/lib/catalogApi";
 import { useCatalogQuery } from "@/hooks/useCatalogQuery";
 import { CatalogRequestState } from "./CatalogRequestState";
 import { Listing, ListingMedia, ListingVariant, ListingPickupAddress as PickupAddress } from "@/types/listings";
@@ -18,6 +18,7 @@ import { PageTitle } from "@/components/PageHeading";
 import { ListingCategorySelect } from "./ListingCategorySelect";
 import { ListingPickupAddress } from "./ListingPickupAddress";
 import { ListingPackaging } from "./ListingPackaging";
+import { PackagingVariantSelect } from "./PackagingVariantSelect";
 import { ListingPackageSummary } from "./ListingPackageSummary";
 import { shippingPackagesApi } from "@/lib/shippingPackagesApi";
 import { isFulfillablePackage } from "@/lib/packagingPresets";
@@ -121,18 +122,6 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
       requestInFlight.current = false; setSaving(false);
     }
   };
-  const reloadInventory = async () => {
-    if (!listing || requestInFlight.current) return;
-    requestInFlight.current = true; setSaving(true);
-    try {
-      const latest = await catalogApi.inventory(listing.id);
-      setVariants(latest); savedVariantIds.current = latest.map(item => item.id); savedVariants.current = latest;
-      setColors(Array.from(new Set(latest.map(item => item.color).filter(Boolean))));
-      setSizes(Array.from(new Set(latest.map(item => item.size).filter(Boolean))));
-      setError(""); setFieldErrors({});
-    } catch (error) { setError(catalogErrorMessage(error)); }
-    finally { requestInFlight.current = false; setSaving(false); }
-  };
   const copyErrorDetails = async () => {
     if (!diagnostic) return;
     try { await navigator.clipboard.writeText(JSON.stringify(diagnostic, null, 2)); setCopyStatus("Error details copied."); }
@@ -163,13 +152,12 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
           {listing && <ListingPackageSummary variants={variants} disabled={saving || uploading || uncertainCreate} onOpen={() => { setStep("packaging"); setError(""); }} />}
           {listing && <section className={cn(salesPanel, "px-4 py-6")}><div className="flex items-center justify-between gap-3"><label htmlFor="published-status" className="font-medium">Published</label><Switch id="published-status" checked={published} onCheckedChange={setPublished} className="data-[state=checked]:bg-[#F75803]" /></div><p className="mt-1 text-[12px] leading-4 text-[#808080]">Your product will be visible in the store once published.</p></section>}
         </div>
-      </div> : <div className="space-y-5"><label className="block max-w-sm"><span className="mb-1 block font-medium">Apply packaging to</span><select aria-label="Apply packaging to" value={packageTarget} onChange={event => setPackageTarget(event.target.value)} className={salesInput}><option value="all">All variants</option>{variants.map(item => <option key={item.id} value={item.id}>{[item.colorName || item.color, item.size || "Default size"].filter(Boolean).join(" · ")}</option>)}</select></label><ListingPackaging value={packageTarget === "all" ? variants.length && variants.every(item => item.packageId === variants[0].packageId) ? variants[0].packageId ?? null : null : variants.find(item => item.id === packageTarget)?.packageId ?? null} onChange={choosePackage} disabled={saving || uploading} /><button type="button" disabled={saving || uploading} onClick={() => { setPackageChoice(null); setVariants(current => current.map(item => packageTarget === "all" || item.id === packageTarget ? { ...item, packageId: null } : item)); }} className={salesOutlineButton}>Clear selected packaging</button></div>}
+      </div> : <div className="space-y-5"><PackagingVariantSelect value={packageTarget} onChange={setPackageTarget} variants={variants} disabled={saving || uploading || uncertainCreate} /><ListingPackaging value={packageTarget === "all" ? variants.length && variants.every(item => item.packageId === variants[0].packageId) ? variants[0].packageId ?? null : null : variants.find(item => item.id === packageTarget)?.packageId ?? null} onChange={choosePackage} disabled={saving || uploading} /><button type="button" disabled={saving || uploading} onClick={() => { setPackageChoice(null); setVariants(current => current.map(item => packageTarget === "all" || item.id === packageTarget ? { ...item, packageId: null } : item)); }} className={salesOutlineButton}>Clear selected packaging</button></div>}
       </fieldset>
       {error && <p role="alert" className="mt-4 rounded-lg bg-[#FFF1F0] p-3 text-[#C83532]">{error}</p>}
       {error && diagnostic && <div className="mt-3 space-y-2"><p className="break-words text-xs text-[#808080]">{diagnostic.status ? `HTTP ${diagnostic.status}` : "No HTTP response"} · {diagnostic.method} {new URL(diagnostic.url).pathname} · {diagnostic.occurred_at}</p><div className="flex flex-wrap gap-2"><button type="button" className={salesOutlineButton} onClick={() => void copyErrorDetails()}>Copy error details</button><button type="button" className={salesOutlineButton} onClick={() => setShowDiagnostic(!showDiagnostic)}>{showDiagnostic ? "Hide error details" : "View error details"}</button></div>{copyStatus && <p role="status" className="text-xs text-[#808080]">{copyStatus}</p>}{showDiagnostic && <textarea aria-label="Error details" readOnly value={JSON.stringify(diagnostic, null, 2)} onFocus={event => event.target.select()} className={cn(salesInput, "h-60 resize-y font-mono text-xs")} />}</div>}
       {uncertainCreate && <div role="alert" className="mt-3 space-y-2 text-[#C83532]"><p>The save could not be confirmed. Check Listings for the saved draft before trying again.</p><Link href="/listings" target="_blank" rel="noopener noreferrer" className={salesOutlineButton}>Check Listings</Link><button type="button" className={cn(salesOutlineButton, "ml-2")} onClick={() => setUncertainCreate(false)}>I checked; allow retry</button></div>}
       {Object.entries(fieldErrors).length > 0 && <ul className="mt-2 text-[#C83532]">{Object.entries(fieldErrors).map(([path, message]) => <li key={path}>{message}</li>)}</ul>}
-      {listing && step === "details" && <button type="button" disabled={saving} onClick={() => void reloadInventory()} className={cn(salesOutlineButton, "mt-4")}>Reload inventory from server</button>}
       <footer className={cn("fixed inset-x-0 bottom-0 z-20 flex min-h-20 flex-wrap items-center gap-3 border-t border-[#E4E4E4] bg-white px-4 py-3 shadow-[0_-1px_2px_#122B690A] sm:h-20 sm:flex-nowrap sm:py-0 md:left-[226px] md:px-8", step === "details" ? "justify-end" : "justify-between")}><button type="submit" value="draft" disabled={uploading || saving || uncertainCreate} className={cn(salesOutlineButton, "shrink-0 whitespace-nowrap")}>Save as draft</button>{step === "details" ? listing ? <button type="submit" value="publish" disabled={uploading || saving || uncertainCreate} className={salesButton}>{saving ? "Saving…" : "Update"}</button> : <button type="button" disabled={uploading || saving || uncertainCreate} onClick={continueToPackaging} className={salesButton}>Continue</button> : <div className="flex gap-3"><button type="button" disabled={saving} onClick={() => { setStep("details"); setError(""); }} className={cn(salesOutlineButton, "shrink-0 whitespace-nowrap")}>Go back</button><button type="submit" value="publish" disabled={uploading || saving || uncertainCreate} className={cn(salesButton, "whitespace-nowrap")}>{saving ? "Saving…" : listing ? "Update" : "Publish product"}</button></div>}</footer>
     </form>
   );
