@@ -3,10 +3,12 @@
 import { salesInput } from "./SalesPrimitives";
 import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
+import PhoneInput, { CountryData as PhoneCountryData } from "react-phone-input-2";
 import { ListingPickupAddress as PickupAddress } from "@/types/listings";
 import { AddressPrediction, loadGooglePlaces, pickupFromGoogle } from "@/lib/googlePlaces";
+import { normalizePickupPhone, phoneInputToInternational } from "@/lib/listingPickupContact";
 
-export function ListingPickupAddress({ value, text, onTextChange, onChange, disabled }: { value: PickupAddress | null; text: string; onTextChange: (value: string) => void; onChange: (value: PickupAddress | null) => void; disabled?: boolean }) {
+export function ListingPickupAddress({ value, text, onTextChange, onChange, onContactChange, disabled }: { value: PickupAddress | null; text: string; onTextChange: (value: string) => void; onChange: (value: PickupAddress | null) => void; onContactChange: (contact: { phone_number: string; email: string }) => void; disabled?: boolean }) {
   const admin = useSelector((state: any) => state.admin?.loggedInUser);
   const adminName = [admin?.first_name, admin?.last_name].filter(part => typeof part === "string" && part.trim()).join(" ").trim();
   const [focused, setFocused] = useState(false);
@@ -15,6 +17,7 @@ export function ListingPickupAddress({ value, text, onTextChange, onChange, disa
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [contact, setContact] = useState({ contact_name: value?.contact_name || adminName, phone_number: value?.phone_number || "", email: value?.email || "" });
+  const [phoneCountry, setPhoneCountry] = useState(value?.country_code?.toLowerCase() || "ng");
   useEffect(() => { if (adminName) setContact(previous => previous.contact_name ? previous : { ...previous, contact_name: adminName }); }, [adminName]);
   const session = useRef<object>();
   const generation = useRef(0);
@@ -41,14 +44,15 @@ export function ListingPickupAddress({ value, text, onTextChange, onChange, disa
       const place = prediction.toPlace();
       await place.fetchFields({ fields: ["addressComponents", "formattedAddress", "location"] });
       if (!mounted.current || request !== generation.current) return;
-      const address = pickupFromGoogle(place, { contact_name: contact.contact_name.trim(), phone_number: contact.phone_number.trim() || null, email: contact.email.trim().toLowerCase() || null });
+      const address = pickupFromGoogle(place, { contact_name: contact.contact_name.trim(), phone_number: normalizePickupPhone(contact.phone_number) || null, email: contact.email.trim().toLowerCase() || null });
       onTextChange(address.formatted_address || address.address1); onChange(address); setFocused(false); session.current = undefined;
     } catch (error) { if (mounted.current && request === generation.current) setError(error instanceof Error ? error.message : "Select another address."); }
     finally { if (mounted.current && request === generation.current) setBusy(false); }
   };
   const updateContact = (key: keyof typeof contact, text: string) => {
     const next = { ...contact, [key]: text }; setContact(next);
-    if (value) onChange({ ...value, contact_name: next.contact_name.trim(), phone_number: next.phone_number.trim() || null, email: next.email.trim().toLowerCase() || null });
+    onContactChange({ phone_number: next.phone_number, email: next.email });
+    if (value) onChange({ ...value, contact_name: next.contact_name.trim(), phone_number: normalizePickupPhone(next.phone_number) || null, email: next.email.trim().toLowerCase() || null });
   };
   return <div className="space-y-3">
     <div className="relative">
@@ -63,7 +67,33 @@ export function ListingPickupAddress({ value, text, onTextChange, onChange, disa
     {busy && <p role="status" className="text-xs text-[#808080]">Loading address…</p>}
     {error && <p role="alert" className="text-xs text-[#C83532]">{error}</p>}
     <label className="block"><span className="mb-1 block font-medium">Pickup contact name*</span><input aria-label="Pickup contact name" autoComplete="name" value={contact.contact_name} onChange={event => updateContact("contact_name", event.target.value)} disabled={disabled} className={salesInput} /></label>
-    <div className="grid gap-3 sm:grid-cols-2">{(["phone_number", "email"] as const).map(key => <label key={key} className="block"><span className="mb-1 block text-xs text-[#808080]">{key === "email" ? "Pickup email (optional)" : "Pickup phone (optional)"}</span><input type={key === "email" ? "email" : "tel"} value={contact[key]} onChange={event => updateContact(key, event.target.value)} disabled={disabled} className={salesInput} /></label>)}</div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div className="min-w-0"><label htmlFor="pickup-phone" className="mb-1 block font-medium">Pickup phone*</label>
+        <PhoneInput
+          country={phoneCountry}
+          value={contact.phone_number}
+          enableSearch
+          autocompleteSearch
+          enableLongNumbers
+          countryCodeEditable={false}
+          preferredCountries={["ng", "gb", "us"]}
+          searchPlaceholder="Search country or code..."
+          placeholder="Enter phone number"
+          disabled={disabled}
+          containerClass="invite-phone-input"
+          inputStyle={{ height: 40, borderRadius: 10 }}
+          buttonStyle={{ borderRadius: "10px 0 0 10px" }}
+          inputProps={{ id: "pickup-phone", name: "pickup-phone", "aria-label": "Pickup phone", required: true, "aria-required": true, autoComplete: "tel" }}
+          onChange={(phone, country) => {
+            const selectedCountry = country as PhoneCountryData;
+            if (selectedCountry.countryCode) setPhoneCountry(selectedCountry.countryCode);
+            updateContact("phone_number", phoneInputToInternational(phone, selectedCountry.countryCode ? selectedCountry : undefined));
+          }}
+        />
+        <p className="mt-1 text-xs text-[#808080]">Choose the phone's country code.</p>
+      </div>
+      <label className="block"><span className="mb-1 block font-medium">Pickup email*</span><input aria-label="Pickup email" required aria-required="true" type="email" autoComplete="email" value={contact.email} onChange={event => updateContact("email", event.target.value)} disabled={disabled} className={salesInput} /></label>
+    </div>
   </div>;
 }
 

@@ -24,8 +24,34 @@ const { shippingPackagesApi } = loadTs("lib/shippingPackagesApi.ts", { "./authen
 const { pendingVariantCombinations } = loadTs("lib/listingVariants.ts");
 const { packagingPresets } = loadTs("constants/packaging.ts");
 const { resolvePackagingPreset, savedPackageLabel } = packagingHelpers;
+const { normalizePickupPhone, phoneInputToInternational, pickupContactError } = loadTs("lib/listingPickupContact.ts");
 let fixture;
 const draft = () => ({ name: "", description: "", basePrice: null, categoryIds: [], media: [], variants: [], deletedVariantIds: [], status: "DRAFT" });
+test("listing pickup contact requires phone and email and rejects invalid contact formats", () => {
+  const valid = { phone_number: "+234 809 277 5863", email: "pickup@example.com" };
+  assert.equal(pickupContactError(valid), "");
+  assert.match(pickupContactError({ ...valid, phone_number: null }), /phone number/);
+  assert.match(pickupContactError({ ...valid, phone_number: "   " }), /phone number/);
+  for (const phone_number of ["123", "1234567890123456", "call me", "+234+8092775863", "08092775863", "2348092775863", "+0001234567", "+1234567890123456"]) assert.match(pickupContactError({ ...valid, phone_number }), /international format/);
+  assert.match(pickupContactError({ ...valid, email: null }), /email address/);
+  assert.match(pickupContactError({ ...valid, email: "   " }), /email address/);
+  for (const email of ["pickup", "pickup@", "pickup@invalid", "pickup @example.com"]) assert.match(pickupContactError({ ...valid, email }), /valid pickup email/);
+  assert.equal(pickupContactError({ phone_number: " +234 (809) 277-5863 ", email: " pickup@example.com " }), "");
+  assert.equal(pickupContactError({ phone_number: "+14155552671", email: "pickup@example.com" }), "");
+  assert.equal(normalizePickupPhone(" +234 (809) 277-5863 "), "+2348092775863");
+  assert.equal(normalizePickupPhone(null), "");
+});
+test("the existing phone selector saves one international dial code and handles Nigerian local numbers", () => {
+  const nigeria = { countryCode: "ng", dialCode: "234" };
+  assert.equal(phoneInputToInternational("2348012345678", nigeria), "+2348012345678");
+  assert.equal(phoneInputToInternational("23408012345678", nigeria), "+2348012345678");
+  assert.equal(phoneInputToInternational("+234 (801) 234-5678", nigeria), "+2348012345678");
+  assert.equal(phoneInputToInternational("14155552671", { countryCode: "us", dialCode: "1" }), "+14155552671");
+  assert.equal(phoneInputToInternational("442079460958", { countryCode: "gb", dialCode: "44" }), "+442079460958");
+  assert.equal(phoneInputToInternational("39066982", { countryCode: "it", dialCode: "39" }), "+39066982");
+  assert.equal(phoneInputToInternational("", nigeria), "");
+  assert.match(pickupContactError({ phone_number: phoneInputToInternational("234", nigeria), email: "pickup@example.com" }), /international format/);
+});
 before(async () => {
   fixture = createCatalogServer();
   await new Promise(resolve => fixture.server.listen(0, "127.0.0.1", resolve));

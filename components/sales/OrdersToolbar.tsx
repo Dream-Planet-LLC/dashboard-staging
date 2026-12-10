@@ -2,11 +2,11 @@
 
 import { DesignIcon } from "./DesignIcon";
 import { SalesSelect } from "./SalesSelect";
-import { orderStatuses } from "@/types/orders";
+import { OrderStatistics, orderStatuses } from "@/types/orders";
 import { orderStatusLabels } from "./OrderStatusBadge";
 import { ReactNode } from "react";
 
-export function OrdersToolbar({ search, onSearch, status, onStatus, category, onCategory, categories, sourceControl, showCategory = true }: {
+export function OrdersToolbar({ search, onSearch, status, onStatus, category, onCategory, categories, sourceControl, showCategory = true, statistics }: {
   search: string;
   onSearch: (value: string) => void;
   status: string;
@@ -16,6 +16,7 @@ export function OrdersToolbar({ search, onSearch, status, onStatus, category, on
   categories: { value: string; label: string }[];
   sourceControl?: ReactNode;
   showCategory?: boolean;
+  statistics?: OrderStatistics;
 }) {
   return <div className="flex flex-wrap items-center justify-between gap-4">
     <div className="relative w-full sm:w-[240px]">
@@ -25,8 +26,11 @@ export function OrdersToolbar({ search, onSearch, status, onStatus, category, on
     <div className="flex flex-wrap items-center gap-4">
       {sourceControl}
       <SalesSelect value={status} onChange={onStatus} label="Filter orders by status" className="min-w-[100px]" iconNamespace="orders" options={[
-        { value: "all", label: "All Status" },
-        ...orderStatuses.map(value => ({ value, label: orderStatusLabels[value] })),
+        { value: "all", label: "All statuses" },
+        ...orderStatuses.map(value => {
+          const count = statistics?.[`total_${value}_orders`];
+          return { value, label: `${orderStatusLabels[value]}${typeof count === "number" && Number.isFinite(count) && count >= 0 ? ` (${count.toLocaleString()})` : ""}` };
+        }),
       ]} />
       {showCategory && <SalesSelect value={category} onChange={onCategory} label="Filter orders by category" className="w-[130px]" iconNamespace="orders" options={[
         { value: "all", label: "All Categories" }, ...categories,

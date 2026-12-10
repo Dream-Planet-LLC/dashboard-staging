@@ -15,6 +15,7 @@ export interface OrdersViewProps {
   loading: boolean;
   error: string;
   reload: () => void;
+  statistics?: OrderStatistics;
 }
 const initialFilters = (): OrderFilters => ({ search: "", status: "all", category: "all", page: 1 });
 
@@ -60,6 +61,6 @@ export function useOrdersDashboard() {
     setThirdPartySource(value);
     setFiltersBySource(previous => ({ ...previous, [value]: { ...previous[value], page: 1 } }));
   };
-  const view: OrdersViewProps = { filters, onFilter, onPage, categories: Object.entries(categories).map(([value, label]) => ({ value, label })), ...query };
+  const view: OrdersViewProps = { filters, onFilter, onPage, categories: Object.entries(categories).map(([value, label]) => ({ value, label })), ...query, statistics: query.data?.statistics ?? statisticsBySource[source] };
   return { tab, setTab, source, thirdPartySource, onSource, statistics: query.data?.statistics ?? statisticsBySource[source], platformTotal: statisticsBySource.dreamplanet?.total_orders, view, categoryQuery };
 }

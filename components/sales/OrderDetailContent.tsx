@@ -9,11 +9,13 @@ import { addressText, orderDate, orderMoney, orderNumber } from "@/lib/ordersApi
 import { OrderDetail, ShipmentActionResult, ShipmentGroup } from "@/types/fulfillment";
 import { salesButton, salesInput, salesOutlineButton } from "./SalesPrimitives";
 import { CatalogRequestState } from "./CatalogRequestState";
-import { OrderStatusBadge } from "./OrderStatusBadge";
+import { OrderStatusBadge, orderStatusLabel } from "./OrderStatusBadge";
 import { OrdersPagination } from "./OrdersPagination";
 import { SalesTimeline } from "./SalesTimeline";
 import { ShipmentBooking } from "./ShipmentBooking";
 import { cn } from "@/lib/utils";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { DesignIcon } from "./DesignIcon";
 
 function OrderActivityTab({ orderId }: { orderId: string }) {
   const [page, setPage] = useState(1);
@@ -24,7 +26,7 @@ function OrderActivityTab({ orderId }: { orderId: string }) {
   </div>;
 }
 
-export function ShipmentControls({ order, group, view }: { order: OrderDetail; group: ShipmentGroup; view: FulfillmentOrderView }) {
+export function ShipmentControls({ order, group, view, summary = false }: { order: OrderDetail; group: ShipmentGroup; view: FulfillmentOrderView; summary?: boolean }) {
   const [reason, setReason] = useState("");
   const [outcome, setOutcome] = useState<ShipmentActionResult>();
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -32,18 +34,29 @@ export function ShipmentControls({ order, group, view }: { order: OrderDetail; g
   useEffect(() => { if (outcome?.status === "cancellation_pending" && group.status === "cancelled") setOutcome(undefined); }, [outcome, group.status]);
   const dreamplanet = group.fulfillment_source === "dreamplanet" && order.fulfillment_source === "dreamplanet";
   const manual = group.handover_type === "manual_dropoff" || group.provider_key === "manual";
+  const hasMenuActions = actions.some(action => ["mark_ready", "mark_processing", "prepare", "manual_dropoff", "cancel"].includes(action)) || !!(!manual && group.external_shipment_id) || manual && group.status === "in_transit";
   const delivered = async () => { const result = await view.perform(() => fulfillmentApi.delivered(group.id)); if (result) setOutcome(result); };
   const cancel = async () => { if (!reason.trim()) return; const result = await view.perform(() => fulfillmentApi.cancel(group.id, reason)); if (result) { setOutcome(result); if (result.status === "cancelled") setCancelOpen(false); } };
   if (!dreamplanet) return <p className="text-xs text-[#808080]">This source is read-only in admin fulfillment.</p>;
   return <div className="space-y-3">
-    <div className="flex flex-wrap gap-2">
+    {summary ? <DropdownMenu.Root>
+      <DropdownMenu.Trigger aria-label={`Update shipment ${group.id} status`} disabled={view.blocked || !hasMenuActions} className="flex h-10 w-full items-center overflow-hidden rounded-xl bg-[#F75803] text-white shadow-[0_1px_2px_#122B6914] outline-none focus-visible:ring-2 focus-visible:ring-[#F75803] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"><span className="flex flex-1 justify-center px-3 font-medium leading-5">{orderStatusLabel(group.order_status || group.status || order.status)}</span><span className="flex h-full w-[52px] shrink-0 items-center justify-center border-l border-[#F1F1F1]"><DesignIcon name="caret-right-solid" size={20} /></span></DropdownMenu.Trigger>
+      <DropdownMenu.Portal><DropdownMenu.Content side="top" align="start" sideOffset={8} className="INT400 z-[60] max-h-[65dvh] w-[var(--radix-dropdown-menu-trigger-width)] overflow-auto rounded-xl border border-[#E2E4E9] bg-white p-2 text-[14px] leading-5 text-[#0A0D14] shadow-[0_12px_24px_#868C981F]">
+        {actions.includes("mark_ready") && <DropdownMenu.Item onSelect={() => void view.perform(() => fulfillmentApi.status(group.id, "ready_for_pickup"))} className="cursor-pointer rounded-lg px-2 py-2 outline-none data-[highlighted]:bg-[#F6F8FA]">Ready to deliver</DropdownMenu.Item>}
+        {actions.includes("mark_processing") && <DropdownMenu.Item onSelect={() => void view.perform(() => fulfillmentApi.status(group.id, "processing"))} className="cursor-pointer rounded-lg px-2 py-2 outline-none data-[highlighted]:bg-[#F6F8FA]">Mark processing</DropdownMenu.Item>}
+        {(actions.includes("prepare") || actions.includes("manual_dropoff")) && <DropdownMenu.Item asChild><Link href={`/shipping?order_id=${order.id}&shipment_group_id=${group.id}`} className="block rounded-lg px-2 py-2 outline-none data-[highlighted]:bg-[#F6F8FA]">Arrange shipping</Link></DropdownMenu.Item>}
+        {!manual && group.external_shipment_id && <DropdownMenu.Item onSelect={() => void view.perform(() => fulfillmentApi.refresh(group.id))} className="cursor-pointer rounded-lg px-2 py-2 outline-none data-[highlighted]:bg-[#F6F8FA]">Refresh tracking</DropdownMenu.Item>}
+        {manual && group.status === "in_transit" && <DropdownMenu.Item onSelect={() => void delivered()} className="cursor-pointer rounded-lg px-2 py-2 outline-none data-[highlighted]:bg-[#F6F8FA]">Confirm manual delivery received</DropdownMenu.Item>}
+        {actions.includes("cancel") && <DropdownMenu.Item onSelect={() => setCancelOpen(true)} className="cursor-pointer rounded-lg px-2 py-2 text-[#C83532] outline-none data-[highlighted]:bg-[#FFF1F0]">Cancel shipment</DropdownMenu.Item>}
+      </DropdownMenu.Content></DropdownMenu.Portal>
+    </DropdownMenu.Root> : <div className="flex flex-wrap gap-2">
       {actions.includes("mark_ready") && <button type="button" disabled={view.blocked} onClick={() => void view.perform(() => fulfillmentApi.status(group.id, "ready_for_pickup"))} className={salesButton}>Ready to deliver</button>}
       {actions.includes("mark_processing") && <button type="button" disabled={view.blocked} onClick={() => void view.perform(() => fulfillmentApi.status(group.id, "processing"))} className={salesOutlineButton}>Mark processing</button>}
       {(actions.includes("prepare") || actions.includes("manual_dropoff")) && <Link href={`/shipping?order_id=${order.id}&shipment_group_id=${group.id}`} className={cn(salesOutlineButton, view.blocked && "pointer-events-none opacity-50")}>Arrange shipping</Link>}
       {!manual && group.external_shipment_id && <button type="button" disabled={view.blocked} onClick={() => void view.perform(() => fulfillmentApi.refresh(group.id))} className={salesOutlineButton}>Refresh tracking</button>}
       {manual && group.status === "in_transit" && <button type="button" disabled={view.blocked} onClick={() => void delivered()} className={salesButton}>Confirm manual delivery received</button>}
       {actions.includes("cancel") && <button type="button" disabled={view.blocked} onClick={() => setCancelOpen(!cancelOpen)} className={cn(salesOutlineButton, "text-[#C83532]")}>Cancel shipment</button>}
-    </div>
+    </div>}
     {cancelOpen && actions.includes("cancel") && <div className="space-y-2 rounded-lg border border-[#E4E4E4] p-3"><label className="block"><span className="mb-1 block">Cancellation reason*</span><textarea aria-label={`Cancellation reason for shipment ${group.id}`} value={reason} onChange={event => setReason(event.target.value)} disabled={view.blocked} className={cn(salesInput, "h-20 resize-y")} /></label><p className="text-xs text-[#808080]">The buyer receives this reason. A confirmed paid refund is credited to their wallet.</p><button type="button" disabled={view.blocked || !reason.trim()} onClick={() => void cancel()} className={cn(salesButton, "bg-[#C83532]")}>Confirm cancellation</button></div>}
     {outcome && <p role="status" className="rounded-lg bg-[#FFEEE6] p-3 text-[#7E2D02]">{outcome.status === "cancellation_pending" ? "Courier cancellation is pending. No completed refund is confirmed yet. This view checks for updates; cancellation can be retried when allowed." : outcome.status === "cancelled" ? `Shipment cancelled. Buyer wallet credit: ${orderMoney(orderNumber(outcome.wallet_refund_amount), outcome.currency)}.` : `Shipment status: ${outcome.status.replace(/_/g, " ")}.`}</p>}
   </div>;

@@ -11,16 +11,17 @@ import { OrderStatusBadge } from "./OrderStatusBadge";
 import { CatalogRequestState } from "./CatalogRequestState";
 import { OrdersPagination } from "./OrdersPagination";
 import { PlatformOrderSummary } from "./PlatformOrderSummary";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const columns = "grid grid-cols-[minmax(260px,300px)_minmax(125px,1fr)_minmax(125px,1fr)_minmax(125px,1fr)_minmax(166px,1fr)_minmax(125px,1fr)_24px]";
 
-export default function PlatformOrders({ filters, onFilter, categories, data, loading, error, reload, onPage }: OrdersViewProps) {
+export default function PlatformOrders({ filters, onFilter, categories, data, loading, error, reload, onPage, statistics }: OrdersViewProps) {
   const [selected, setSelected] = useState<DashboardOrder | null>(null);
   const pageOrders = !loading && !error ? data?.docs ?? [] : [];
 
   return <div className="space-y-4">
     <section className="rounded border border-[#E4E4E4] bg-white p-4" aria-label="Platform managed order list">
-      <OrdersToolbar search={filters.search} onSearch={value => onFilter("search", value)} status={filters.status} onStatus={value => onFilter("status", value)} category={filters.category} onCategory={value => onFilter("category", value)} categories={categories} />
+      <OrdersToolbar search={filters.search} onSearch={value => onFilter("search", value)} status={filters.status} onStatus={value => onFilter("status", value)} category={filters.category} onCategory={value => onFilter("category", value)} categories={categories} statistics={statistics} />
       <div className="mt-5 overflow-x-auto" aria-busy={loading}>
         <div role="table" aria-label="Platform managed orders" className="min-w-[1020px]">
           <div role="rowgroup"><div role="row" className={cn(columns, "h-10 items-center rounded-sm bg-[#F7F7F7] font-medium leading-5 tracking-[-0.015em] text-[#808080]")}>
@@ -39,7 +40,12 @@ export default function PlatformOrders({ filters, onFilter, categories, data, lo
               <div role="cell" className="px-3"><button type="button" onClick={() => setSelected(order)}>{order.orderId}</button></div>
               <div role="cell" className="px-3"><OrderStatusBadge status={order.status} /></div>
               <div role="cell" className="px-3">{orderDate(order.date)}</div>
-              <div role="cell"><button type="button" onClick={() => setSelected(order)} aria-label={`View order ${order.orderId}`} className="flex h-8 w-6 items-center justify-center rounded hover:bg-[#F7F7F7] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F75803]"><DesignIcon namespace="orders" name="more-vertical" size={20} /></button></div>
+              <div role="cell"><DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild><button type="button" aria-label={`Actions for order ${order.orderId}`} className="flex h-8 w-6 items-center justify-center rounded hover:bg-[#F7F7F7] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#F75803]"><DesignIcon namespace="orders" name="more-vertical" size={20} /></button></DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={8} className="INT400 w-[172px] space-y-2 rounded-[5px] border-[#F1F1F1] bg-white px-2 py-3 text-[#373737]">
+                  <DropdownMenuItem onSelect={() => setSelected(order)} className="flex h-9 cursor-pointer items-center gap-3 rounded-lg px-2 text-[14px] leading-5 text-[#373737] focus:bg-[#F7F7F7] focus:text-[#373737]">View order</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu></div>
             </div>)}
           </div>
         </div>

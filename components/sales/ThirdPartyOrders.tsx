@@ -1,6 +1,6 @@
 "use client";
 
-import { OrderDetailContent } from "./OrderDetailContent";
+import { OrderSummaryContent } from "./OrderSummaryContent";
 
 import { Fragment, useState, useEffect } from "react";
 import {
@@ -39,7 +39,7 @@ const formatDate = (dateValue?: string) => {
   });
 };
 
-const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error, reload, onPage, source, onSource }: OrdersViewProps & { source: ThirdPartySource; onSource: (source: string) => void }) => {
+const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error, reload, onPage, source, onSource, statistics }: OrdersViewProps & { source: ThirdPartySource; onSource: (source: string) => void }) => {
   const orders = !loading && !error ? data?.docs ?? [] : [];
   const [expandedOrders, setExpandedOrders] = useState<Set<string>>(new Set());
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -74,7 +74,7 @@ const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error,
       </Tabs>
       {/* Custom Orders Table */}
       <section aria-label="Third-party order list" className="rounded border border-[#E4E4E4] bg-white p-4">
-        <OrdersToolbar search={filters.search} onSearch={value => onFilter("search", value)} status={filters.status} onStatus={value => onFilter("status", value)} category={filters.category} onCategory={value => onFilter("category", value)} categories={categories} showCategory={false} />
+        <OrdersToolbar search={filters.search} onSearch={value => onFilter("search", value)} status={filters.status} onStatus={value => onFilter("status", value)} category={filters.category} onCategory={value => onFilter("category", value)} categories={categories} showCategory={false} statistics={statistics} />
         <div className="mt-5 overflow-x-auto" aria-busy={loading}>
         <table aria-label="Third-party orders" className="w-full min-w-[800px] border-b border-[#F1F1F1] ">
           <thead className="">
@@ -245,8 +245,8 @@ const ThirdPartyOrders = ({ filters, onFilter, categories, data, loading, error,
               </div>
             </DrawerHeader>
 
-            <div className="relative min-h-0 flex-1 overflow-y-auto border-t border-[#F1F1F1] p-6">
-              {selectedOrder && <OrderDetailContent key={selectedOrder.id} orderId={selectedOrder.id} onUpdated={reload} />}
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              {selectedOrder && <OrderSummaryContent key={selectedOrder.id} orderId={selectedOrder.id} onUpdated={reload} sellers={Array.from(new Set(selectedOrder.items.map(item => item.creator).filter(Boolean)))} />}
             </div>
           </div>
         </DrawerContent>

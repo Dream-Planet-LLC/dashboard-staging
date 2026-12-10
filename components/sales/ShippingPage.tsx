@@ -6,10 +6,10 @@ import { useSearchParams } from "next/navigation";
 import { useFulfillmentOrder } from "@/hooks/useFulfillmentOrder";
 import { useCatalogQuery, useCatalogSearch } from "@/hooks/useCatalogQuery";
 import { fulfillmentApi } from "@/lib/fulfillmentApi";
-import { addressText, orderMoney, orderNumber } from "@/lib/ordersApi";
+import { addressText } from "@/lib/ordersApi";
 import { OrderStatus, orderStatuses } from "@/types/orders";
 import { PageTitle, PageSubtitle } from "@/components/PageHeading";
-import { FulfillmentOrderContent } from "./OrderDetailContent";
+import { ShipmentBooking } from "./ShipmentBooking";
 import { OrderStatusBadge, orderStatusLabels } from "./OrderStatusBadge";
 import { SalesSelect } from "./SalesSelect";
 import { CatalogRequestState } from "./CatalogRequestState";
@@ -38,14 +38,12 @@ function ShippingOrder({ orderId, shipmentId }: { orderId: string; shipmentId: n
   const view = useFulfillmentOrder(orderId);
   const order = view.data;
   const shipment = order?.shipment_groups.find(group => group.id === shipmentId);
-  const currency = shipment?.currency || "USD";
-  const items = shipment?.items_snapshot || [];
   return <div className="INT400 space-y-6 pb-10 text-[14px] leading-6 text-[#111810]">
-    <header><Link href="/shipping" className={salesOutlineButton}>Back to shipments</Link><PageTitle className="mt-3">Shipping</PageTitle></header>
-    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
-      <FulfillmentOrderContent view={view} shippingGroupId={shipmentId} />
-      {order && shipment && <aside aria-label="Order summary" className="min-w-0 space-y-5 rounded-lg border border-[#E4E4E4] p-6"><h2 className="text-xl font-medium">Order summary</h2>{items.map((item, index) => <div key={index} className="flex items-start gap-3 border-b border-[#E4E4E4] pb-4">{item.cover_image && <img src={item.cover_image} alt={item.title} className="h-12 w-12 shrink-0 rounded-sm object-cover" />}<div className="min-w-0 flex-1"><p className="font-medium">{item.title}</p><p className="text-xs text-[#808080]">{[item.color, item.size, `Qty ${item.quantity}`].filter(Boolean).join(" · ")}</p></div><span>{orderMoney(orderNumber(item.unit_price) === null ? null : Number(item.unit_price) * item.quantity, currency)}</span></div>)}<div><p className="text-xs text-[#808080]">Ship to</p><p>{addressText(shipment.delivery_address_snapshot)}</p></div>{shipment.courier?.name && <p>Courier: {shipment.courier.name}</p>}{shipment.external_shipment_id && <p className="break-words">Booking reference: {shipment.external_shipment_id}</p>}{shipment.external_tracking_number && <p className="break-words">Tracking ID: {shipment.external_tracking_number}</p>}{shipment.external_tracking_url && /^https?:\/\//i.test(shipment.external_tracking_url) && <a href={shipment.external_tracking_url} target="_blank" rel="noopener noreferrer" className="block text-[#F75803] underline">Track shipment</a>}<dl className="space-y-2 border-t pt-4">{[{ label: "Accepted shipment fee", value: shipment.checkout_shipping_fee }, { label: "Current shipment fee", value: shipment.shipping_fee }, { label: "Order subtotal", value: order.payment_summary.subtotal }, { label: "Order total paid", value: order.payment_summary.total_paid }].map(line => <div key={line.label} className="flex justify-between gap-3"><dt className="text-[#808080]">{line.label}</dt><dd>{orderMoney(orderNumber(line.value), currency)}</dd></div>)}</dl></aside>}
-    </div>
+    <CatalogRequestState loading={!order && view.loading} error={view.error} retry={view.reload} loadingLabel="Loading shipping…" />
+    {order && (shipment ? order.fulfillment_source === "dreamplanet" && shipment.fulfillment_source === "dreamplanet"
+      ? <ShipmentBooking key={shipment.id} order={order} shipment={shipment} view={view} />
+      : <><Link href="/shipping" className={salesOutlineButton}>Back to shipments</Link><p>This order source is read-only.</p></>
+      : <p role="alert">This shipment does not belong to the selected order.</p>)}
   </div>;
 }
 
