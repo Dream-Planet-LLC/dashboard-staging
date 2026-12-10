@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs"); const path = require("node:path"); const ts = require("typescript");
 const { createFulfillmentServer } = require("./support/fulfillment-server.cjs");
 const root = path.join(__dirname, "..");
-function load(file, overrides = {}) { const module = { exports: {} }; const source = ts.transpileModule(fs.readFileSync(path.join(root, file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText; new Function("require", "module", "exports", source)(name => overrides[name] || require(name), module, module.exports); return module.exports; }
+function load(file, overrides = {}) { const module = { exports: {} }; const source = ts.transpileModule(fs.readFileSync(path.join(root, file), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText; new Function("require", "module", "exports", source)(name => overrides[name] || require(name), module, module.exports); return module.exports; }
 const tokens = new Map(); const redirects = [];
 global.localStorage = { getItem: key => tokens.get(key), removeItem: key => tokens.delete(key) }; global.window = { location: { pathname: "/orders", replace: path => redirects.push(path) } };
 const authenticated = load("lib/authenticatedApi.ts", { "@/redux/slices/adminslice": { clearUser: () => ({ type: "clear" }) }, "@/redux/store": { store: { dispatch: () => {} }, persistor: { flush: async () => {} } } });
@@ -11,6 +11,10 @@ const catalog = load("lib/catalogApi.ts", { "./authenticatedApi": authenticated 
 const types = load("types/orders.ts"); const ordersApi = load("lib/ordersApi.ts", { "./authenticatedApi": authenticated, "@/types/orders": types });
 const { fulfillmentApi } = load("lib/fulfillmentApi.ts", { "./authenticatedApi": authenticated, "./catalogApi": catalog, "./ordersApi": ordersApi, "@/types/orders": types });
 const { pickupFromGoogle } = load("lib/googlePlaces.ts");
+const shippingOptions = load("lib/shippingOptions.ts");
+const { ShippingPickupOptions } = load("components/sales/ShippingPickupOptions.tsx", { "@/lib/shippingOptions": shippingOptions, "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") }, "./DesignIcon": { DesignIcon: () => null } });
+const React = require("react"), { renderToStaticMarkup } = require("react-dom/server");
+const { ShippingBookingLayout } = load("components/sales/ShippingBookingLayout.tsx", { "next/link": ({ children }) => React.createElement("a", null, children), "@/lib/ordersApi": ordersApi, "@/lib/fulfillmentApi": { fulfillmentApi }, "@/lib/shippingOptions": shippingOptions, "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") }, "./DesignIcon": { DesignIcon: () => null }, "./OrderStatusBadge": { OrderStatusBadge: () => null }, "./ShippingSummary": { ShippingSummary: () => null }, "./ShippingPickupOptions": { ShippingPickupOptions }, "./SalesPrimitives": { salesButton: "", salesInput: "", salesOutlineButton: "" } });
 let fixture;
 before(async () => { fixture = createFulfillmentServer(); await new Promise(resolve => fixture.server.listen(0, "127.0.0.1", resolve)); process.env.NEXT_PUBLIC_BASE_URL = `http://127.0.0.1:${fixture.server.address().port}/dreamplanet/api/v1`; });
 beforeEach(() => tokens.set("auth_token", "fulfillment-test-token"));
@@ -95,6 +99,60 @@ test("stale rates, empty choices and business errors retain actionable server da
   fixture.state.noOptions = true; assert.equal((await fulfillmentApi.pickupOptions(501, "fixture-current-rate")).pickup_options.length, 0); assert.equal((await fulfillmentApi.dropoffLocations(501, "fixture-current-rate")).locations.length, 0); fixture.state.noOptions = false;
   fixture.state.fail = { status: 500, message: "Provider unavailable", extra: { code: "PROVIDER_FAILURE", errors: [{ path: "rate_id", msg: "Refresh rates" }] } };
   await assert.rejects(fulfillmentApi.prepare(501, "pickup"), error => error.status === 500 && error.message === "Provider unavailable" && error.details.errors[0].path === "rate_id");
+});
+
+test("the live Fez automatic pickup response displays its business-day window without a fake time selector", () => {
+  const options = { provider: "terminal_africa", selection_required: false, pickup_options: [{ option_id: "RT-R7VDYH52EO6DDKGG", date: "2026-12-12T09:47:49.622Z", time_from: "Within 2 business days", raw: { date: "2026-12-12T09:47:49.622Z", time_from: "Within 2 business days" } }] };
+  assert.match(shippingOptions.pickupOptionLabel(options.pickup_options[0]), /^Sat,? 12 Dec · Within 2 business days$/);
+  assert.equal(shippingOptions.pickupSelectionValid(options, ""), true);
+  const html = renderToStaticMarkup(React.createElement(ShippingPickupOptions, { options, selected: "", disabled: false, onChange: () => {} }));
+  assert.match(html, /Pickup window/); assert.match(html, /Within 2 business days/); assert.match(html, /confirm without selecting a slot/);
+  assert.doesNotMatch(html, /<button|09:47/);
+});
+
+test("structured required pickup slots retain date and time choices and opaque IDs", () => {
+  const options = { selection_required: true, pickup_options: [{ option_id: "provider-slot", date: "2026-12-12", start_time: "09:00", end_time: "11:00" }] };
+  const html = renderToStaticMarkup(React.createElement(ShippingPickupOptions, { options, selected: "provider-slot", disabled: false, onChange: () => {} }));
+  assert.match(html, /Saturday, 12 December 2026/); assert.match(html, /09:00 – 11:00/);
+  assert.equal(shippingOptions.pickupSelectionValid(options, ""), false); assert.equal(shippingOptions.pickupSelectionValid(options, "provider-slot"), true);
+  assert.equal(shippingOptions.pickupSelectionValid(options, "expired-slot"), false);
+  assert.equal(shippingOptions.pickupOptionDate({ option_id: "bad-date", date: "2026-02-31T09:00:00Z" }), undefined);
+});
+
+test("unlabelled pickup choices cannot render blank buttons or enable a required confirmation", () => {
+  const options = { selection_required: true, pickup_options: [{ option_id: "blank-slot", label: " " }, { option_id: "named-slot", label: "Tomorrow morning" }] };
+  const html = renderToStaticMarkup(React.createElement(ShippingPickupOptions, { options, selected: "", disabled: false, onChange: () => {} }));
+  assert.match(html, /without scheduling details/); assert.match(html, /Tomorrow morning/); assert.equal((html.match(/<button/g) || []).length, 1);
+  assert.equal(shippingOptions.pickupSelectionValid(options, "blank-slot"), false);
+  assert.equal(shippingOptions.pickupSelectionValid(options, "named-slot"), true);
+  assert.equal(shippingOptions.isSelectableDropoffLocation({ location_id: "depot", name: " ", address: "" }), false);
+  assert.equal(shippingOptions.isSelectableDropoffLocation({ location_id: "depot", name: "Provider depot", address: "30 Test Street" }), true);
+  const empty = renderToStaticMarkup(React.createElement(ShippingPickupOptions, { options: { selection_required: true, pickup_options: [] }, selected: "", disabled: false, onChange: () => {} }));
+  assert.match(empty, /No pickup slots available/); assert.doesNotMatch(empty, /without scheduling details|<button/);
+});
+
+test("malformed courier responses fail explicitly and only courier-information requests receive a timeout", async () => {
+  let response, config;
+  const api = load("lib/fulfillmentApi.ts", { "./authenticatedApi": { post: async (_url, _body, options) => { config = options; return { data: { error: false, response } }; } }, "./catalogApi": catalog, "./ordersApi": ordersApi, "@/types/orders": types }).fulfillmentApi;
+  for (const malformed of [{ pickup_options: [] }, { selection_required: true }, { selection_required: "false", pickup_options: [] }, { selection_required: true, pickup_options: [{}] }]) {
+    response = malformed; await assert.rejects(api.pickupOptions(501, "rate"), /incomplete pickup options/);
+  }
+  response = { selection_required: false, pickup_options: [] }; assert.equal((await api.pickupOptions(501, "rate")).selection_required, false); assert.equal(config.timeout, 30000);
+  response = {}; await assert.rejects(api.dropoffLocations(501, "rate"), /incomplete drop-off locations/);
+  response = { locations: [] }; assert.deepEqual((await api.dropoffLocations(501, "rate")).locations, []); assert.equal(config.timeout, 30000);
+  response = { shipment_group_id: 501, provider: "terminal_africa", type: "dropoff", rates: [] }; assert.deepEqual((await api.prepare(501, "dropoff")).rates, []);
+  await api.confirm(501, { type: "pickup", rate_id: "rate" }); assert.equal(config.timeout, undefined);
+});
+
+test("empty drop-off rates and empty depots display distinct results rather than loading or a booking", () => {
+  const order = { id: 1035, status: "ready_for_pickup", requires_shipping_fee_approval: false };
+  const shipment = { id: 501, status: "prepared", currency: "USD", allowed_actions: ["prepare", "confirm"], courier: { name: "Fez Delivery" } };
+  const base = { order, shipment, view: { blocked: false, busy: false, loading: false }, method: "dropoff", prepared: { shipment_group_id: 501, provider: "terminal_africa", type: "dropoff", rates: [] }, rateId: "", optionId: "", loading: false, error: "", manual: {}, canPrepare: true, canConfirm: false, completed: false };
+  const emptyRates = renderToStaticMarkup(React.createElement(ShippingBookingLayout, base));
+  assert.match(emptyRates, /No courier drop-off services were returned/); assert.doesNotMatch(emptyRates, /Loading courier|Your booking is confirmed|Courier drop-off location/);
+  const rate = { rate_id: "provider-rate", courier_name: "Fez Delivery", service_name: "Fez Delivery", current_shipping_fee: 4.57, currency: "USD" };
+  const emptyDepots = renderToStaticMarkup(React.createElement(ShippingBookingLayout, { ...base, prepared: { ...base.prepared, rates: [rate] }, rateId: rate.rate_id, dropoff: { locations: [] } }));
+  assert.match(emptyDepots, /returned no drop-off depots/); assert.doesNotMatch(emptyDepots, /Loading courier|Your booking is confirmed/);
 });
 test("invalid IDs, unsupported status writes and actor overrides never become outgoing fields", async () => {
   const count = fixture.requests.length; await assert.rejects(fulfillmentApi.detail("bad")); assert.throws(() => fulfillmentApi.cancel(501, "")); assert.throws(() => fulfillmentApi.confirm(501, { type: "dropoff", rate_id: "rate" })); assert.equal(fixture.requests.length, count);

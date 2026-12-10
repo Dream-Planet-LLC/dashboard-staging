@@ -7,7 +7,8 @@ import { DropoffOptions, HandoverType, OrderDetail, PickupOptions, PreparedShipp
 import { DesignIcon } from "./DesignIcon";
 import { OrderStatusBadge } from "./OrderStatusBadge";
 import { ShippingSummary } from "./ShippingSummary";
-import { pickupOptionLabel, ShippingPickupOptions } from "./ShippingPickupOptions";
+import { ShippingPickupOptions } from "./ShippingPickupOptions";
+import { isSelectableDropoffLocation, pickupOptionLabel } from "@/lib/shippingOptions";
 import { salesButton, salesInput, salesOutlineButton } from "./SalesPrimitives";
 import { cn } from "@/lib/utils";
 
@@ -25,7 +26,7 @@ export function ShippingBookingLayout({ order, shipment, view, method, prepared,
   const disabled = view.blocked || loading;
   const pending = order.requires_shipping_fee_approval || outcome?.status === "buyer_approval_required";
   const rate = prepared?.rates.find(item => item.rate_id === rateId);
-  const selectedPickup = pickup?.pickup_options.find(option => option.option_id === optionId) || shipment.selected_handover?.pickup_option;
+  const selectedPickup = pickup?.pickup_options.find(option => option.option_id === optionId) || shipment.selected_handover?.pickup_option || (pickup?.selection_required === false && pickup.pickup_options.length === 1 ? pickup.pickup_options[0] : undefined);
   const pickupLabel = pickupOptionLabel(selectedPickup);
   const selectedDropoff = dropoff?.locations.find(option => option.location_id === optionId) || shipment.selected_handover?.dropoff_location;
   const currency = shipment.currency || "USD";
@@ -77,12 +78,12 @@ export function ShippingBookingLayout({ order, shipment, view, method, prepared,
                       {item.adjustment === "refund" && <p className="rounded-lg bg-[#F1F8F2] p-3 text-[#2BAC47]">The fee reduction will be refunded to the buyer wallet when confirmed.</p>}
                       {loading && <p role="status" className="text-[#808080]">Loading courier options…</p>}
                       {method === "pickup" && pickup && <ShippingPickupOptions key={item.rate_id} options={pickup} selected={optionId} disabled={disabled || pending} onChange={onOption} />}
-                      {method === "dropoff" && dropoff && <><p className="flex items-center gap-2 font-medium leading-5"><DesignIcon namespace="shipping" name="warehouse" />Courier drop-off location</p>{dropoff.locations.map(location => <button type="button" key={location.location_id} disabled={disabled || pending} aria-pressed={optionId === location.location_id} onClick={() => onOption(location.location_id)} className={cn("block w-full rounded-lg border p-3 text-left", focus, optionId === location.location_id ? "border-[#F75803] bg-[#FFEEE6]" : "border-[#E4E4E4]")}><span className="block font-medium">{location.name}</span><span className="block text-xs text-[#808080]">{location.address}</span></button>)}{!dropoff.locations.length && <p className="text-[#808080]">No drop-off locations available. Choose another method or reload rates.</p>}</>}
+                      {method === "dropoff" && dropoff && <><p className="flex items-center gap-2 font-medium leading-5"><DesignIcon namespace="shipping" name="warehouse" />Courier drop-off location</p>{dropoff.locations.filter(isSelectableDropoffLocation).map(location => <button type="button" key={location.location_id} disabled={disabled || pending} aria-pressed={optionId === location.location_id} onClick={() => onOption(location.location_id)} className={cn("block w-full rounded-lg border p-3 text-left", focus, optionId === location.location_id ? "border-[#F75803] bg-[#FFEEE6]" : "border-[#E4E4E4]")}><span className="block font-medium">{location.name}</span><span className="block text-xs text-[#808080]">{location.address}</span></button>)}{dropoff.locations.some(location => !isSelectableDropoffLocation(location)) && <p role="alert" className="text-[#C83532]">The courier returned incomplete depot details. Reload rates or choose another courier or method.</p>}{!dropoff.locations.length && <p role="status" className="text-[#808080]">This courier returned no drop-off depots for this shipment. Choose another courier or method, or reload rates.</p>}</>}
                     </>}
                 </div>}
               </div>;
-            })}{!prepared.rates.length && <p className="text-[#808080]">No courier rates available. Reload or choose manual delivery.</p>}</div>}
-            {completed && !prepared && <div className="rounded-lg border border-[#F75803] p-4"><p className="flex items-center gap-2 font-medium"><DesignIcon namespace="shipping" name="package" />{shipment.courier?.name || "Shipment"} · {(shipment.status || "booked").replace(/_/g, " ")}</p>{selectedPickup && <p className="mt-2 rounded-lg bg-[#F1F1F1] p-2">{selectedPickup.label}</p>}{selectedDropoff && <p className="mt-2 rounded-lg bg-[#F1F1F1] p-2">{selectedDropoff.name} · {selectedDropoff.address}</p>}</div>}
+            })}{!prepared.rates.length && <p role="status" className="text-[#808080]">{method === "dropoff" ? "No courier drop-off services were returned for this shipment. Reload courier rates or choose Schedule pickup." : "No pickup courier rates were returned for this shipment. Reload rates or choose another shipping method."}</p>}</div>}
+            {completed && !prepared && <div className="rounded-lg border border-[#F75803] p-4"><p className="flex items-center gap-2 font-medium"><DesignIcon namespace="shipping" name="package" />{shipment.courier?.name || "Shipment"} · {(shipment.status || "booked").replace(/_/g, " ")}</p>{pickupLabel && <p className="mt-2 rounded-lg bg-[#F1F1F1] p-2">{pickupLabel}</p>}{selectedDropoff && <p className="mt-2 rounded-lg bg-[#F1F1F1] p-2">{selectedDropoff.name} · {selectedDropoff.address}</p>}</div>}
             {canPrepare && !view.busy && <button type="button" onClick={() => void onPrepare()} disabled={disabled} className={cn(salesOutlineButton, "w-fit")}>{prepared ? "Reload courier rates" : "Retry courier rates"}</button>}
             {!canPrepare && !prepared && !completed && !pending && <p className="text-[#808080]">Courier booking is available when this shipment is ready and shipping is allowed. <Link href={`/orders/${order.id}`} className="text-[#F75803] underline">View order</Link></p>}
           </> : <>

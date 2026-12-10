@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { fulfillmentApi } from "@/lib/fulfillmentApi";
 import { orderNumber } from "@/lib/ordersApi";
+import { isSelectableDropoffLocation, pickupSelectionValid } from "@/lib/shippingOptions";
 import { DropoffOptions, HandoverType, OrderDetail, PickupOptions, PreparedShipping, ShipmentActionResult, ShipmentGroup } from "@/types/fulfillment";
 import { FulfillmentOrderView } from "@/hooks/useFulfillmentOrder";
 import { ShippingBookingLayout } from "./ShippingBookingLayout";
@@ -56,7 +57,7 @@ export function ShipmentBooking({ order, shipment, view }: { order: OrderDetail;
     } catch (error) { if (sequence === request.current) { setError(error instanceof Error ? error.message : "Unable to load courier options. Reload rates."); setPrepared(undefined); setRateId(""); view.reload(); } }
     finally { reading.current = false; if (sequence === request.current) setLoading(false); }
   };
-  const canConfirm = !completed && !order.requires_shipping_fee_approval && method !== "tracking" && !!rate && actions.includes("confirm") && (method === "pickup" ? !!pickup && (!pickup.selection_required || pickup.pickup_options.some(option => option.option_id === optionId)) : !!dropoff?.locations.some(option => option.location_id === optionId));
+  const canConfirm = !completed && !order.requires_shipping_fee_approval && method !== "tracking" && !!rate && actions.includes("confirm") && (method === "pickup" ? pickupSelectionValid(pickup, optionId) : !!dropoff?.locations.some(option => option.location_id === optionId && isSelectableDropoffLocation(option)));
   const confirm = async () => {
     if (!canConfirm || disabled) return;
     const result = await view.perform(() => fulfillmentApi.confirm(shipment.id, { type: method, rate_id: rateId, ...(method === "pickup" && optionId ? { pickup_option_id: optionId } : {}), ...(method === "dropoff" ? { dropoff_location_id: optionId } : {}) }));
