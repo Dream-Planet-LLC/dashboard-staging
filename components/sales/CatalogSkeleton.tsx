@@ -85,7 +85,7 @@ function Form() {
           <Block className="mb-2 h-4 w-12" /><div className="flex flex-wrap gap-3">{Array.from({ length: 9 }, (_, index) => <Block key={index} className="h-6 w-6 rounded-full" />)}</div>
           <Block className="mt-2 h-4 w-24" /><Block className="mt-4 h-8 w-60 max-w-full rounded-lg" />
           <Block className="mb-2 mt-5 h-4 w-12" /><div className="flex flex-wrap gap-1.5">{Array.from({ length: 8 }, (_, index) => <Block key={index} className="h-7 w-16 rounded-md" />)}</div>
-          <Block className="mt-5 h-6 w-28" />
+          <Block className="mt-3 h-4 w-3/4" /><div className="mt-5 max-w-[240px]"><FormField labelClassName="w-40" /><Block className="mt-1 h-3 w-full" /></div>
           <div className="mt-5 overflow-x-auto"><div className="min-w-[620px]">
             <div className="grid h-10 grid-cols-[48px_repeat(4,minmax(0,1fr))_48px] items-center bg-[#F7F7F7]">{Array.from({ length: 6 }, (_, index) => <div key={index} className="px-3"><Block className={index === 0 || index === 5 ? "h-4 w-4" : "h-3 w-12"} /></div>)}</div>
             {Array.from({ length: 3 }, (_, row) => <div key={row} className="grid h-[60px] grid-cols-[48px_repeat(4,minmax(0,1fr))_48px] items-center border-b border-[#F1F1F1]">

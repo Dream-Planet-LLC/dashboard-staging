@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { useSelector } from "react-redux";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { DesignIcon } from "./DesignIcon";
@@ -23,15 +24,27 @@ import { ListingPackageSummary } from "./ListingPackageSummary";
 import { shippingPackagesApi } from "@/lib/shippingPackagesApi";
 import { isFulfillablePackage } from "@/lib/packagingPresets";
 import { normalizePickupPhone, pickupContactError } from "@/lib/listingPickupContact";
+import { applyListingAmount, applyListingQuantity, generateListingVariants, listingAmount, listingQuantity, sizesForColorSelection } from "@/lib/listingVariants";
+import { loadSavedPickupAddresses, pickupAddressLabel, SavedPickupAddress } from "@/lib/savedPickupAddresses";
+import { listingColors, listingSizes } from "@/constants/catalog";
 
 
 export default function ListingForm({ listing }: { listing?: Listing }) {
-  const { saveListing } = useListings();
+  const { saveListing, revision } = useListings();
+  const admin = useSelector((state: any) => state.admin?.loggedInUser);
+  const adminName = [admin?.first_name, admin?.last_name].filter(part => typeof part === "string" && part.trim()).join(" ");
   const router = useRouter();
   const [name, setName] = useState(listing?.name || "");
   const [categoryIds, setCategoryIds] = useState<string[]>(listing?.categories?.map(item => item.id) || []);
   const options = useCatalogQuery("listing-category-options", allCategoryOptions);
   const [amount, setAmount] = useState(listing?.basePrice != null ? String(listing.basePrice) : "");
+  const [effectiveAmount, setEffectiveAmount] = useState(listing?.basePrice ?? 0);
+  const [priceRevision, setPriceRevision] = useState(0);
+  const commonQuantity = listing?.variants.length && listing.variants.every(item => item.stock === listing.variants[0].stock) ? listing.variants[0].stock : null;
+  const [quantity, setQuantity] = useState(commonQuantity == null ? "" : String(commonQuantity));
+  const [quantityError, setQuantityError] = useState("");
+  const defaultQuantity = useRef(commonQuantity ?? 0);
+  const generatedIds = useRef(new Set<string>());
   const [description, setDescription] = useState(listing?.description || "");
   const [colors, setColors] = useState(listing ? Array.from(new Set(listing.variants.map((item) => item.color).filter(Boolean))) : []);
   const [sizes, setSizes] = useState(listing ? Array.from(new Set(listing.variants.map((item) => item.size).filter(Boolean))) : []);
@@ -41,8 +54,12 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
   const [step, setStep] = useState<"details" | "packaging">("details");
   const [pickupAddressText, setPickupAddressText] = useState(() => listing?.pickupAddress?.formatted_address || [listing?.pickupAddress?.address1, listing?.pickupAddress?.city || listing?.pickupAddress?.city_name, listing?.pickupAddress?.country_code].filter(Boolean).join(", "));
   const [pickupAddress, setPickupAddress] = useState<PickupAddress | null>(listing?.pickupAddress || null);
-  const [pickupContact, setPickupContact] = useState({ phone_number: listing?.pickupAddress?.phone_number || "", email: listing?.pickupAddress?.email || "" });
+  const [pickupContact, setPickupContact] = useState({ contact_name: listing?.pickupAddress?.contact_name || adminName, phone_number: listing?.pickupAddress?.phone_number || "", email: listing?.pickupAddress?.email || "" });
   const [pickupChanged, setPickupChanged] = useState(false);
+  const [enteringPickup, setEnteringPickup] = useState(false);
+  const pickupTouched = useRef(!!listing);
+  const pickupPrefilled = useRef(false);
+  const savedPickups = useCatalogQuery(`listing-pickup-options-${admin?.id || "session"}-${revision}`, loadSavedPickupAddresses);
   const [packageTarget, setPackageTarget] = useState("all");
   const [minDays, setMinDays] = useState(listing?.productionMinDays != null ? String(listing.productionMinDays) : "");
   const [maxDays, setMaxDays] = useState(listing?.productionMaxDays != null ? String(listing.productionMaxDays) : "");
@@ -63,13 +80,55 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
   const requestInFlight = useRef(false);
   const form = useRef<HTMLFormElement>(null);
 
-  const rebuildVariants = (nextColors: string[], nextSizes: string[]) => {
-    setColors(nextColors); setSizes(nextSizes);
+  const applySavedPickup = (option: SavedPickupAddress) => {
+    pickupTouched.current = true;
+    setPickupAddress({ ...option.address }); setPickupAddressText(pickupAddressLabel(option.address));
+    setPickupContact({ contact_name: option.address.contact_name, phone_number: option.address.phone_number || "", email: option.address.email || "" });
+    setPickupChanged(true);
   };
-  const changeVariants = (next: ListingVariant[]) => setVariants(next.map(item => item.packageId === undefined && packageChoice != null ? { ...item, packageId: packageChoice } : item));
+  useEffect(() => {
+    if (!listing && !pickupTouched.current && !pickupPrefilled.current && savedPickups.data?.length) {
+      pickupPrefilled.current = true;
+      applySavedPickup(savedPickups.data[0]);
+    }
+  }, [listing, savedPickups.data]);
+  useEffect(() => { if (adminName && !pickupTouched.current) setPickupContact(previous => previous.contact_name ? previous : { ...previous, contact_name: adminName }); }, [adminName]);
+
+  const changeAmount = (value: string) => {
+    setAmount(value);
+    const parsed = listingAmount(value);
+    if (parsed == null) return;
+    setEffectiveAmount(parsed); setPriceRevision(previous => previous + 1);
+    setVariants(current => applyListingAmount(current, parsed));
+  };
+  const changeQuantity = (value: string) => {
+    setQuantity(value); setQuantityError("");
+    if (value === "") return;
+    const parsed = listingQuantity(value);
+    if (parsed == null) { setQuantityError("Enter a whole quantity from 0 to 2147483647."); return; }
+    try { const next = applyListingQuantity(variants, parsed); defaultQuantity.current = parsed; setVariants(next); }
+    catch (error) { setQuantityError(error instanceof Error ? error.message : "Check variant quantities."); }
+  };
+
+  const rebuildVariants = (nextColors: string[], nextSizes: string[]) => {
+    const selectedSizes = sizesForColorSelection(colors, nextColors, nextSizes, listingSizes);
+    setColors(nextColors); setSizes(selectedSizes);
+    const result = generateListingVariants({ colors: nextColors, sizes: selectedSizes, variants, generatedIds: generatedIds.current, amount: effectiveAmount, quantity: defaultQuantity.current, packageId: packageChoice,
+      colorName: color => variants.find(item => item.color.toLowerCase() === color.toLowerCase())?.colorName || listingColors.find(item => item.value.toLowerCase() === color.toLowerCase())?.name || color });
+    generatedIds.current = result.generatedIds;
+    setVariants(result.variants);
+  };
+  const changeVariants = (next: ListingVariant[]) => {
+    for (const id of Array.from(generatedIds.current)) {
+      const before = variants.find(item => item.id === id), after = next.find(item => item.id === id);
+      if (!after || before && (before.color !== after.color || before.size !== after.size)) generatedIds.current.delete(id);
+    }
+    setVariants(next.map(item => item.packageId === undefined && packageChoice != null ? { ...item, packageId: packageChoice } : item));
+  };
   const choosePackage = (id: number) => { if (packageTarget === "all") setPackageChoice(id); else setPackageChoice(null); setVariants(current => current.map(item => packageTarget === "all" || item.id === packageTarget ? { ...item, packageId: id } : item)); setError(""); };
   const validateDetails = (publishing: boolean) => {
     const fail = (message: string) => { setError(message); return false; };
+    if (quantityError) return fail(quantityError);
     if (publishing && !name.trim()) return fail("Enter a product name before publishing.");
     if (publishing && !description.trim()) return fail("Enter a description before publishing.");
     if (publishing && !categoryIds.length) return fail("Select at least one category before publishing.");
@@ -147,12 +206,12 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
             <div className="space-y-5">
               <div><label htmlFor="product-name" className="mb-1 block font-medium text-[#0A0D14]">Product name* <span className="text-[#375DFB]">*</span></label><input id="product-name" autoComplete="off" aria-invalid={!!fieldErrors.name} value={name} onChange={(event) => setName(event.target.value)} className={salesInput} placeholder="e.g. Oversized T-shirt" /></div>
               <div><p className="mb-1 font-medium text-[#0A0D14]">Category*</p><ListingCategorySelect categories={Array.from(new Map([...(options.data || []), ...(listing?.categories || [])].map(item => [item.id, item])).values())} value={categoryIds} onChange={setCategoryIds} disabled={saving || uploading} /><CatalogRequestState loading={options.loading} error={options.error} retry={options.reload} compact loadingLabel="Loading categories…" /></div>
-              <div><label htmlFor="product-amount" className="mb-1 block font-medium text-[#0A0D14]">Amount*</label><div className="relative"><span className="absolute left-3 top-3 text-[#808080]">$</span><input id="product-amount" type="number" min="0" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className={cn(salesInput, "h-11 pl-7")} placeholder="0.00" aria-describedby="amount-hint" /></div><p id="amount-hint" className="mt-1 flex min-h-7 items-start gap-1 leading-6 text-[#808080]"><DesignIcon name="info" size={16} className="mt-1 shrink-0" />This will serve as the base price but can be altered later</p></div>
+              <div><label htmlFor="product-amount" className="mb-1 block font-medium text-[#0A0D14]">Amount*</label><div className="relative"><span className="absolute left-3 top-3 text-[#808080]">$</span><input id="product-amount" type="number" min="0" step="0.01" value={amount} onChange={(event) => changeAmount(event.target.value)} className={cn(salesInput, "h-11 pl-7")} placeholder="0.00" aria-describedby="amount-hint" /></div><p id="amount-hint" className="mt-1 flex min-h-7 items-start gap-1 leading-6 text-[#808080]"><DesignIcon name="info" size={16} className="mt-1 shrink-0" />Changing this amount updates every variant price. You can adjust individual prices afterward.</p></div>
               <div><label htmlFor="product-description" className="mb-1 block font-medium text-[#0A0D14]">Description</label><div className="relative"><textarea id="product-description" aria-invalid={!!fieldErrors.description} value={description} maxLength={200} onChange={(event) => setDescription(event.target.value)} className={cn(salesInput, "block h-[140px] resize-y rounded-xl pb-7 pt-3")} placeholder="Tell your customers about this product..." /><span className="pointer-events-none absolute bottom-3 right-7 text-[11px] leading-3 text-[#868C98]">{description.length}/200</span></div></div>
-              <div><label htmlFor="pickup-address" className="mb-1 block font-medium text-[#0A0D14]">Pick address*</label><ListingPickupAddress value={pickupAddress} text={pickupAddressText} onTextChange={setPickupAddressText} onChange={value => { setPickupAddress(value); setPickupChanged(true); }} onContactChange={contact => { setPickupContact(contact); setPickupChanged(true); }} disabled={saving || uploading} /></div>
+              <div><label htmlFor="pickup-address" className="mb-1 block font-medium text-[#0A0D14]">Pickup address*</label><ListingPickupAddress value={pickupAddress} text={pickupAddressText} contact={pickupContact} savedAddresses={savedPickups.data || []} enteringAddress={enteringPickup} onEntryModeChange={setEnteringPickup} onTextChange={value => { pickupTouched.current = true; setPickupAddressText(value); }} onChange={value => { pickupTouched.current = true; setPickupAddress(value); setPickupChanged(true); }} onContactChange={contact => { pickupTouched.current = true; setPickupContact(contact); setPickupChanged(true); }} disabled={saving || uploading} /><CatalogRequestState loading={savedPickups.loading} error={savedPickups.error} retry={savedPickups.reload} compact loadingLabel="Loading pickup addresses…" /></div>
             </div>
           </section>
-          <VariantEditor colors={colors} sizes={sizes} variants={variants} basePrice={Number(amount) || 0} onOptionsChange={rebuildVariants} onChange={changeVariants} />
+          <VariantEditor colors={colors} sizes={sizes} variants={variants} basePrice={effectiveAmount} priceRevision={priceRevision} quantity={quantity} quantityError={quantityError} defaultQuantity={defaultQuantity.current} onQuantityChange={changeQuantity} onOptionsChange={rebuildVariants} onChange={changeVariants} />
         </div>
         <div className="space-y-6">
           <ProductImages media={media} onChange={setMedia} onError={setError} uploading={uploading} onUploadingChange={setUploading} />

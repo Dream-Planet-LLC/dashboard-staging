@@ -21,10 +21,12 @@ const catalog = loadTs("lib/catalogApi.ts", { "./authenticatedApi": authenticate
 const { catalogApi, listingBody, CatalogError, allCategoryListings, allCategoryOptions, uploadCatalogImage } = catalog;
 const packagingHelpers = loadTs("lib/packagingPresets.ts");
 const { shippingPackagesApi } = loadTs("lib/shippingPackagesApi.ts", { "./authenticatedApi": authenticated, "./catalogApi": catalog, "./packagingPresets": packagingHelpers });
-const { pendingVariantCombinations } = loadTs("lib/listingVariants.ts");
+const { pendingVariantCombinations, generateListingVariants, applyListingAmount, applyListingQuantity, listingAmount, listingQuantity, sizesForColorSelection } = loadTs("lib/listingVariants.ts");
 const { packagingPresets } = loadTs("constants/packaging.ts");
 const { resolvePackagingPreset, savedPackageLabel } = packagingHelpers;
 const { normalizePickupPhone, phoneInputToInternational, pickupContactError } = loadTs("lib/listingPickupContact.ts");
+const pickupContactHelpers = { normalizePickupPhone, phoneInputToInternational, pickupContactError };
+const { savedPickupOptions, validSavedPickupAddress, loadSavedPickupAddresses } = loadTs("lib/savedPickupAddresses.ts", { "./catalogApi": catalog, "./listingPickupContact": pickupContactHelpers });
 let fixture;
 const draft = () => ({ name: "", description: "", basePrice: null, categoryIds: [], media: [], variants: [], deletedVariantIds: [], status: "DRAFT" });
 test("listing pickup contact requires phone and email and rejects invalid contact formats", () => {
@@ -106,6 +108,96 @@ test("variant selection produces every missing combination without changing exis
   assert.equal(pendingVariantCombinations([], [], existing).length, 0);
   assert.equal(pendingVariantCombinations(["#0b0c0e", "#0B0C0E"], ["s", "S"], existing).length, 0);
   assert.deepEqual(pendingVariantCombinations([], ["XL"], []), [{ color: "", size: "XL" }]);
+});
+
+test("automatic variants inherit shared quantity, amount and packaging for every selected combination", () => {
+  let sequence = 0;
+  const defaults = { amount: 20, quantity: 10, packageId: 7, colorName: color => color, createId: () => `generated-${++sequence}` };
+  const first = generateListingVariants({ ...defaults, colors: ["#000000", "#abcdef"], sizes: ["S", "M", "L"], variants: [], generatedIds: new Set() });
+  assert.equal(first.variants.length, 6); assert.equal(first.variants.reduce((total, item) => total + item.stock, 0), 60);
+  assert.ok(first.variants.every(item => item.price === 20 && item.priceOverride === null && item.packageId === 7));
+  const next = generateListingVariants({ ...defaults, colors: ["#000000", "#abcdef", "#123456"], sizes: ["S", "M", "L"], ...first });
+  assert.equal(next.variants.length, 9); assert.equal(next.variants.reduce((total, item) => total + item.stock, 0), 90);
+  assert.deepEqual(next.variants.slice(0, 6), first.variants);
+  const repeat = generateListingVariants({ ...defaults, colors: ["#ABCDEF", "#abcdef"], sizes: ["s", "S", "M", "L"], ...next });
+  assert.deepEqual(repeat.variants, next.variants);
+});
+
+test("selecting any new color automatically selects all available sizes and inherits shared defaults", () => {
+  const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+  const sizes = sizesForColorSelection([], ["#abcdef"], [], availableSizes);
+  assert.deepEqual(sizes, availableSizes);
+  const first = generateListingVariants({ colors: ["#abcdef"], sizes, variants: [], generatedIds: new Set(), amount: 20, quantity: 10, packageId: 1, colorName: color => color });
+  assert.equal(first.variants.length, 7); assert.equal(first.variants.reduce((total, item) => total + item.stock, 0), 70);
+  assert.deepEqual(sizesForColorSelection(["#abcdef"], ["#abcdef"], ["S", "M"], availableSizes), ["S", "M"]);
+  assert.deepEqual(sizesForColorSelection(["#abcdef"], ["#abcdef", "#123456"], ["S", "M"], availableSizes), availableSizes);
+});
+
+test("automatic color-only placeholders become sized rows without losing IDs or manual and saved variants", () => {
+  let sequence = 0;
+  const defaults = { amount: 20, quantity: 10, packageId: 7, colorName: color => color, createId: () => `generated-${++sequence}` };
+  const first = generateListingVariants({ ...defaults, colors: ["#abcdef"], sizes: [], variants: [], generatedIds: new Set() });
+  const placeholder = { ...first.variants[0], stock: 17, priceOverride: 4 };
+  const saved = { ...placeholder, id: "saved-uuid", reserved: 2 };
+  const next = generateListingVariants({ ...defaults, colors: ["#abcdef"], sizes: ["S", "M"], variants: [placeholder, saved], generatedIds: first.generatedIds });
+  assert.equal(next.variants.length, 3); assert.deepEqual(next.variants.find(item => item.id === saved.id), saved);
+  const upgraded = next.variants.find(item => item.id === placeholder.id);
+  assert.equal(upgraded.size, "S"); assert.equal(upgraded.stock, 17); assert.equal(upgraded.priceOverride, 4); assert.equal(upgraded.packageId, 7);
+  const sizeOnly = generateListingVariants({ ...defaults, colors: [], sizes: ["L"], variants: [], generatedIds: new Set() });
+  const colored = generateListingVariants({ ...defaults, colors: ["#abcdef"], sizes: ["L"], ...sizeOnly });
+  assert.equal(colored.variants.length, 1); assert.equal(colored.variants[0].id, sizeOnly.variants[0].id); assert.equal(colored.variants[0].color, "#abcdef");
+});
+
+test("shared amount resets overrides and shared quantity preserves reserved stock and rejects partial input", () => {
+  const variants = [{ id: "saved", color: "#000000", size: "S", price: 8, priceOverride: 8, stock: 12, reserved: 3, packageId: 7 }];
+  const priced = applyListingAmount(variants, 20); assert.equal(priced[0].price, 20); assert.equal(priced[0].priceOverride, null);
+  assert.equal(priced[0].id, "saved"); assert.equal(priced[0].packageId, 7); assert.equal(variants[0].priceOverride, 8);
+  const individual = [{ ...priced[0], priceOverride: 30 }]; assert.equal(applyListingAmount(individual, 25)[0].priceOverride, null);
+  assert.equal(applyListingQuantity(priced, 10)[0].stock, 10); assert.equal(applyListingQuantity(priced, 10)[0].reserved, 3);
+  assert.throws(() => applyListingQuantity(priced, 2), /reserved stock/); assert.equal(priced[0].stock, 12);
+  for (const value of ["", ".", "20.", "-1", "abc", "1.234", "10000000000"]) assert.equal(listingAmount(value), null);
+  for (const value of ["", "-1", "1.5", "1e2", "abc", "2147483648"]) assert.equal(listingQuantity(value), null);
+  assert.equal(listingAmount("0"), 0); assert.equal(listingAmount("20.50"), 20.5); assert.equal(listingQuantity("0"), 0);
+});
+
+const sharedPickup = { contact_name: "Pickup Admin", address1: "10 Test Street", city: "Lagos", country_code: "NG", latitude: 6.5, longitude: 3.4, phone_number: "+2348012345678", email: "pickup@example.com" };
+test("saved pickup addresses are normalized, deduplicated and ordered newest first with complete contacts", () => {
+  const rows = [
+    { id: "1", createdAt: "2026-12-01", pickupAddress: sharedPickup },
+    { id: "2", createdAt: "2026-12-03", pickupAddress: { ...sharedPickup, phone_number: "+234 (801) 234-5678", email: " PICKUP@example.com " } },
+    { id: "3", createdAt: "2026-12-03", pickupAddress: { ...sharedPickup, address1: "20 Test Street" } },
+    { id: "4", createdAt: "2026-12-04", pickupAddress: { ...sharedPickup, email: null } },
+  ];
+  const options = savedPickupOptions(rows); assert.deepEqual(options.map(item => item.id), ["3", "2"]);
+  assert.equal(options[1].address.phone_number, sharedPickup.phone_number); assert.equal(options[1].address.email, sharedPickup.email);
+  assert.equal(validSavedPickupAddress({ ...sharedPickup, latitude: null }), null);
+  assert.equal(validSavedPickupAddress({ ...sharedPickup, latitude: 91 }), null);
+  assert.equal(validSavedPickupAddress({ ...sharedPickup, phone_number: "08012345678" }), null);
+  assert.equal(validSavedPickupAddress({ ...sharedPickup, contact_name: "" }), null);
+  assert.equal(validSavedPickupAddress({ ...sharedPickup, latitude: "0", longitude: "0" }).latitude, 0);
+});
+
+test("shared pickup discovery follows every page and limits missing-address detail reads", async () => {
+  const rows = Array.from({ length: 9 }, (_, index) => ({ id: String(index + 1), createdAt: `2026-12-${String(index + 1).padStart(2, "0")}` }));
+  rows[0].pickupAddress = null;
+  let reading = 0, maximum = 0; const pages = [], details = [];
+  const api = { listings: async body => { pages.push(body); return { docs: body.page === 1 ? rows.slice(0, 5) : rows.slice(5), hasNextPage: body.page === 1 }; }, listing: async id => {
+    details.push(id); reading++; maximum = Math.max(maximum, reading); await new Promise(resolve => setTimeout(resolve, 2)); reading--;
+    if (id === "9") throw new CatalogError("Deleted listing", 404);
+    return { ...rows.find(row => row.id === id), pickupAddress: { ...sharedPickup, address1: `${id} Test Street` } };
+  } };
+  const helper = loadTs("lib/savedPickupAddresses.ts", { "./catalogApi": { catalogApi: api, CatalogError }, "./listingPickupContact": pickupContactHelpers });
+  const options = await helper.loadSavedPickupAddresses(); assert.equal(options[0].id, "8"); assert.equal(options.length, 7);
+  assert.deepEqual(pages, [{ page: 1, perPage: 100 }, { page: 2, perPage: 100 }]); assert.equal(details.includes("1"), false); assert.ok(maximum <= 4);
+});
+
+test("a saved listing makes its complete pickup address reusable from a fresh backend read", async () => {
+  const first = await catalogApi.saveListing({ ...draft(), name: "Shared pickup fixture", pickupAddress: sharedPickup });
+  const options = await loadSavedPickupAddresses(); assert.ok(options.some(option => option.id === first.id));
+  const selected = options.find(option => option.id === first.id).address;
+  const second = await catalogApi.saveListing({ ...draft(), name: "Reused pickup fixture", pickupAddress: selected });
+  assert.deepEqual(second.pickupAddress, { ...first.pickupAddress, city_name: "Lagos" });
+  const fresh = await loadSavedPickupAddresses(); assert.equal(fresh.filter(option => option.address.address1 === sharedPickup.address1).length, 1);
 });
 test("pickup, preparation days and local package IDs persist with explicit nulls and zero values", async () => {
   const pickupAddress = { contact_name: "Catalog Test", address1: "10 Test Street", city: "Lagos", country_code: "NG", latitude: 6.5, longitude: 3.4 };
