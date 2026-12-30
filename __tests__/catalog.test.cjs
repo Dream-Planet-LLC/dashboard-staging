@@ -151,6 +151,39 @@ test("automatic color-only placeholders become sized rows without losing IDs or 
   assert.equal(colored.variants.length, 1); assert.equal(colored.variants[0].id, sizeOnly.variants[0].id); assert.equal(colored.variants[0].color, "#abcdef");
 });
 
+test("deselecting a color removes its generated and saved rows while retaining other colors and defaults", () => {
+  let sequence = 0;
+  const defaults = { amount: 20, quantity: 10, packageId: 7, colorName: color => color, createId: () => `generated-${++sequence}` };
+  const colors = ["#abcdef", "#123456"];
+  const first = generateListingVariants({ ...defaults, colors, previousColors: [], sizes: ["S", "M"], variants: [], generatedIds: new Set() });
+  const saved = { ...first.variants[0], id: "saved-uuid", color: "#ABCDEF", stock: 17, priceOverride: 4 };
+  const manual = { ...saved, id: "manual-default", color: "", size: "" };
+  const next = generateListingVariants({ ...defaults, colors: ["#123456"], previousColors: colors, sizes: ["S", "M"], variants: [...first.variants, saved, manual], generatedIds: first.generatedIds });
+  assert.deepEqual(next.variants, [...first.variants.filter(item => item.color === "#123456"), manual]);
+  assert.deepEqual([...next.generatedIds], next.variants.filter(item => item.color).map(item => item.id));
+  assert.equal(first.variants.length, 4); assert.equal(saved.stock, 17);
+});
+
+test("removing the last color clears its rows without adding size-only replacements and reselecting restores chosen sizes", () => {
+  const defaults = { amount: 20, quantity: 10, packageId: 7, colorName: color => color };
+  const sizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
+  const first = generateListingVariants({ ...defaults, colors: ["#abcdef"], previousColors: [], sizes, variants: [], generatedIds: new Set() });
+  const empty = generateListingVariants({ ...defaults, colors: [], previousColors: ["#abcdef"], sizes, ...first });
+  assert.deepEqual(empty.variants, []); assert.equal(empty.generatedIds.size, 0);
+  const noColor = generateListingVariants({ ...defaults, colors: [], previousColors: [], sizes: ["S"], ...empty });
+  assert.deepEqual(noColor.variants, []);
+  const restored = generateListingVariants({ ...defaults, colors: ["#abcdef"], previousColors: [], sizes, ...empty });
+  assert.equal(restored.variants.length, 7); assert.deepEqual(restored.variants.map(item => item.size), sizes);
+});
+
+test("color deselection cannot remove reserved variants or partially change the selection", () => {
+  const variants = [{ id: "reserved", color: "#abcdef", size: "S", price: 20, stock: 10, reserved: 2 }];
+  const before = JSON.stringify(variants);
+  const generatedIds = new Set(["reserved"]);
+  assert.throws(() => generateListingVariants({ colors: [], previousColors: ["#ABCDEF"], sizes: ["S"], variants, generatedIds, amount: 20, quantity: 10, packageId: 7, colorName: color => color }), /reserved stock/);
+  assert.equal(JSON.stringify(variants), before); assert.deepEqual([...generatedIds], ["reserved"]);
+});
+
 test("shared amount resets overrides and shared quantity preserves reserved stock and rejects partial input", () => {
   const variants = [{ id: "saved", color: "#000000", size: "S", price: 8, priceOverride: 8, stock: 12, reserved: 3, packageId: 7 }];
   const priced = applyListingAmount(variants, 20); assert.equal(priced[0].price, 20); assert.equal(priced[0].priceOverride, null);

@@ -30,13 +30,19 @@ export function pendingVariantCombinations(colors: string[], sizes: string[], va
   }));
 }
 
-export function generateListingVariants({ colors, sizes, variants, generatedIds, amount, quantity, packageId, colorName, createId = () => crypto.randomUUID() }: {
+export function generateListingVariants({ colors, previousColors, sizes, variants, generatedIds, amount, quantity, packageId, colorName, createId = () => crypto.randomUUID() }: {
   colors: string[]; sizes: string[]; variants: ListingVariant[]; generatedIds: Set<string>;
+  previousColors?: string[];
   amount: number; quantity: number; packageId: number | null; colorName: (color: string) => string;
   createId?: () => string;
 }) {
-  const next = [...variants];
+  const selectedColors = new Set(colors.map(color => color.toLowerCase()));
+  const removedColors = new Set((previousColors || []).map(color => color.toLowerCase()).filter(color => !selectedColors.has(color)));
+  if (variants.some(item => removedColors.has(item.color.toLowerCase()) && item.reserved > 0)) throw new Error("A color with reserved stock cannot be removed.");
+  const next = variants.filter(item => !removedColors.has(item.color.toLowerCase()));
   const generated = new Set(Array.from(generatedIds).filter(id => next.some(item => item.id === id)));
+  // The color picker must not replace deselected colors with size-only rows.
+  if (previousColors && !colors.length) return { variants: next, generatedIds: generated };
   const key = (color: string, size: string) => `${color.toLowerCase()}:${size.trim().toLowerCase()}`;
   // Upgrade only automatically generated, unsaved single-axis placeholders.
   for (const item of variants) {

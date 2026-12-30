@@ -111,11 +111,14 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
   };
 
   const rebuildVariants = (nextColors: string[], nextSizes: string[]) => {
-    setColors(nextColors); setSizes(nextSizes);
-    const result = generateListingVariants({ colors: nextColors, sizes: nextSizes, variants, generatedIds: generatedIds.current, amount: effectiveAmount, quantity: defaultQuantity.current, packageId: packageChoice,
-      colorName: color => variants.find(item => item.color.toLowerCase() === color.toLowerCase())?.colorName || listingColors.find(item => item.value.toLowerCase() === color.toLowerCase())?.name || color });
-    generatedIds.current = result.generatedIds;
-    setVariants(result.variants);
+    try {
+      const result = generateListingVariants({ colors: nextColors, previousColors: colors, sizes: nextSizes, variants, generatedIds: generatedIds.current, amount: effectiveAmount, quantity: defaultQuantity.current, packageId: packageChoice,
+        colorName: color => variants.find(item => item.color.toLowerCase() === color.toLowerCase())?.colorName || listingColors.find(item => item.value.toLowerCase() === color.toLowerCase())?.name || color });
+      setColors(nextColors); setSizes(nextSizes);
+      generatedIds.current = result.generatedIds;
+      setVariants(result.variants);
+      setError("");
+    } catch (error) { setError(error instanceof Error ? error.message : "Check the selected colors."); }
   };
   const changeVariants = (next: ListingVariant[]) => {
     for (const id of Array.from(generatedIds.current)) {
