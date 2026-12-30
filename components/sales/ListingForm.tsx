@@ -24,9 +24,9 @@ import { ListingPackageSummary } from "./ListingPackageSummary";
 import { shippingPackagesApi } from "@/lib/shippingPackagesApi";
 import { isFulfillablePackage } from "@/lib/packagingPresets";
 import { normalizePickupPhone, pickupContactError } from "@/lib/listingPickupContact";
-import { applyListingAmount, applyListingQuantity, generateListingVariants, listingAmount, listingQuantity, sizesForColorSelection } from "@/lib/listingVariants";
+import { applyListingAmount, applyListingQuantity, generateListingVariants, listingAmount, listingQuantity } from "@/lib/listingVariants";
 import { loadSavedPickupAddresses, pickupAddressLabel, SavedPickupAddress } from "@/lib/savedPickupAddresses";
-import { listingColors, listingSizes } from "@/constants/catalog";
+import { listingColors } from "@/constants/catalog";
 
 
 export default function ListingForm({ listing }: { listing?: Listing }) {
@@ -111,9 +111,8 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
   };
 
   const rebuildVariants = (nextColors: string[], nextSizes: string[]) => {
-    const selectedSizes = sizesForColorSelection(colors, nextColors, nextSizes, listingSizes);
-    setColors(nextColors); setSizes(selectedSizes);
-    const result = generateListingVariants({ colors: nextColors, sizes: selectedSizes, variants, generatedIds: generatedIds.current, amount: effectiveAmount, quantity: defaultQuantity.current, packageId: packageChoice,
+    setColors(nextColors); setSizes(nextSizes);
+    const result = generateListingVariants({ colors: nextColors, sizes: nextSizes, variants, generatedIds: generatedIds.current, amount: effectiveAmount, quantity: defaultQuantity.current, packageId: packageChoice,
       colorName: color => variants.find(item => item.color.toLowerCase() === color.toLowerCase())?.colorName || listingColors.find(item => item.value.toLowerCase() === color.toLowerCase())?.name || color });
     generatedIds.current = result.generatedIds;
     setVariants(result.variants);

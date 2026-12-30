@@ -12,11 +12,6 @@ export function applyListingAmount(variants: ListingVariant[], amount: number) {
   return variants.map(item => ({ ...item, price: amount, priceOverride: null }));
 }
 
-export function sizesForColorSelection(currentColors: string[], nextColors: string[], selectedSizes: string[], availableSizes: string[]) {
-  const addedColor = nextColors.some(color => !currentColors.some(current => current.toLowerCase() === color.toLowerCase()));
-  return addedColor ? Array.from(new Set([...availableSizes, ...selectedSizes])) : selectedSizes;
-}
-
 export function applyListingQuantity(variants: ListingVariant[], quantity: number) {
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > 2147483647) throw new Error("Enter a whole quantity from 0 to 2147483647.");
   if (variants.some(item => quantity < item.reserved)) throw new Error("Quantity cannot be lower than the reserved stock of any variant.");

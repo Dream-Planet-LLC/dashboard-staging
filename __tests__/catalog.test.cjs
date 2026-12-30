@@ -21,7 +21,7 @@ const catalog = loadTs("lib/catalogApi.ts", { "./authenticatedApi": authenticate
 const { catalogApi, listingBody, CatalogError, allCategoryListings, allCategoryOptions, uploadCatalogImage } = catalog;
 const packagingHelpers = loadTs("lib/packagingPresets.ts");
 const { shippingPackagesApi } = loadTs("lib/shippingPackagesApi.ts", { "./authenticatedApi": authenticated, "./catalogApi": catalog, "./packagingPresets": packagingHelpers });
-const { pendingVariantCombinations, generateListingVariants, applyListingAmount, applyListingQuantity, listingAmount, listingQuantity, sizesForColorSelection } = loadTs("lib/listingVariants.ts");
+const { pendingVariantCombinations, generateListingVariants, applyListingAmount, applyListingQuantity, listingAmount, listingQuantity } = loadTs("lib/listingVariants.ts");
 const { packagingPresets } = loadTs("constants/packaging.ts");
 const { resolvePackagingPreset, savedPackageLabel } = packagingHelpers;
 const { normalizePickupPhone, phoneInputToInternational, pickupContactError } = loadTs("lib/listingPickupContact.ts");
@@ -123,14 +123,17 @@ test("automatic variants inherit shared quantity, amount and packaging for every
   assert.deepEqual(repeat.variants, next.variants);
 });
 
-test("selecting any new color automatically selects all available sizes and inherits shared defaults", () => {
+test("color selection uses only chosen sizes and explicit all-size selection inherits shared defaults", () => {
   const availableSizes = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"];
-  const sizes = sizesForColorSelection([], ["#abcdef"], [], availableSizes);
-  assert.deepEqual(sizes, availableSizes);
-  const first = generateListingVariants({ colors: ["#abcdef"], sizes, variants: [], generatedIds: new Set(), amount: 20, quantity: 10, packageId: 1, colorName: color => color });
-  assert.equal(first.variants.length, 7); assert.equal(first.variants.reduce((total, item) => total + item.stock, 0), 70);
-  assert.deepEqual(sizesForColorSelection(["#abcdef"], ["#abcdef"], ["S", "M"], availableSizes), ["S", "M"]);
-  assert.deepEqual(sizesForColorSelection(["#abcdef"], ["#abcdef", "#123456"], ["S", "M"], availableSizes), availableSizes);
+  const defaults = { amount: 20, quantity: 10, packageId: 1, colorName: color => color };
+  const first = generateListingVariants({ ...defaults, colors: ["#abcdef"], sizes: [], variants: [], generatedIds: new Set() });
+  assert.equal(first.variants.length, 1); assert.equal(first.variants[0].size, "");
+  const partial = generateListingVariants({ ...defaults, colors: ["#abcdef", "#123456"], sizes: ["S", "M"], ...first });
+  assert.equal(partial.variants.length, 4); assert.ok(partial.variants.every(item => ["S", "M"].includes(item.size)));
+  const all = generateListingVariants({ ...defaults, colors: ["#abcdef", "#123456"], sizes: availableSizes, ...partial });
+  assert.equal(all.variants.length, 14); assert.equal(all.variants.reduce((total, item) => total + item.stock, 0), 140);
+  assert.deepEqual(all.variants.slice(0, 4), partial.variants);
+  assert.ok(all.variants.every(item => item.price === 20 && item.priceOverride === null && item.packageId === 1));
 });
 
 test("automatic color-only placeholders become sized rows without losing IDs or manual and saved variants", () => {
