@@ -18,7 +18,6 @@ type Props = {
   priceRevision: number;
   quantity: string;
   quantityError: string;
-  defaultQuantity: number;
   onQuantityChange: (value: string) => void;
   onOptionsChange: (colors: string[], sizes: string[]) => void;
   onChange: (variants: ListingVariant[]) => void;
@@ -28,7 +27,7 @@ function VariantCheckbox({ checked, onChange, label }: { checked: boolean; onCha
   return <button type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={onChange} className="flex h-6 w-6 items-center justify-center rounded outline-none focus-visible:ring-2 focus-visible:ring-[#F75803]">{checked ? <span className="flex h-[19px] w-[19px] items-center justify-center rounded-sm bg-[#F75803]"><DesignIcon name="check" size={16} /></span> : <DesignIcon name="checkbox" size={24} />}</button>;
 }
 
-export function VariantEditor({ colors, sizes, variants, basePrice, priceRevision, quantity, quantityError, defaultQuantity, onQuantityChange, onOptionsChange, onChange }: Props) {
+export function VariantEditor({ colors, sizes, variants, basePrice, priceRevision, quantity, quantityError, onQuantityChange, onOptionsChange, onChange }: Props) {
   const [palette, setPalette] = useState(() => [...listingColors, ...Array.from(new Map(variants.filter(item => item.color && !listingColors.some(color => color.value.toLowerCase() === item.color.toLowerCase())).map(item => [item.color.toLowerCase(), { name: item.colorName || item.color, value: item.color }])).values())]);
   const [selected, setSelected] = useState<string[]>([]);
   const [sort, setSort] = useState<{ key: "price" | "stock"; ascending: boolean } | null>(null);
@@ -67,7 +66,6 @@ export function VariantEditor({ colors, sizes, variants, basePrice, priceRevisio
         </div>
         {colors.length > 0 && <p className="mt-2 text-[12px] leading-4 text-[#808080]">Selected: {colors.length} {colors.length === 1 ? "color" : "colors"}</p>}
       </fieldset>
-      {!variants.some(item => !item.size && !item.color) && <button type="button" className={cn(salesOutlineButton, "mt-4")} onClick={() => onChange([...variants, { id: crypto.randomUUID(), size: "", color: "", colorName: null, price: basePrice, priceOverride: null, stock: defaultQuantity, reserved: 0 }])}>Add variant without color or size</button>}
       <fieldset className="mt-5"><legend className="mb-2 flex w-full items-center justify-between gap-3 text-[12px] leading-4 text-black"><span>Sizes</span><button type="button" aria-label="Select all sizes" disabled={!colors.length || listingSizes.every(size => sizes.includes(size))} onClick={() => onOptionsChange(colors, Array.from(new Set([...listingSizes, ...sizes])))} className="rounded-sm font-medium text-[#F75803] outline-none hover:underline focus-visible:ring-2 focus-visible:ring-[#F75803] focus-visible:ring-offset-2 disabled:cursor-default disabled:opacity-50 disabled:no-underline">Select all</button></legend>
         <div className="flex flex-wrap gap-1.5">{listingSizes.map((size) => <button key={size} type="button" aria-pressed={sizes.includes(size)} onClick={() => onOptionsChange(colors, sizes.includes(size) ? sizes.filter((value) => value !== size) : [...sizes, size])} className={cn("h-7 w-16 rounded-md border text-[12px] leading-4", sizes.includes(size) ? "border-[#F75803] bg-[#FFEEE6] text-[#525866]" : "border-[#E2E4E9] bg-white text-[#525866]")}>{size}</button>)}</div>
       </fieldset>

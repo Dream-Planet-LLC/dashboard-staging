@@ -213,7 +213,7 @@ export default function ListingForm({ listing }: { listing?: Listing }) {
               <div><label htmlFor="pickup-address" className="mb-1 block font-medium text-[#0A0D14]">Pickup address*</label><ListingPickupAddress value={pickupAddress} text={pickupAddressText} contact={pickupContact} savedAddresses={savedPickups.data || []} enteringAddress={enteringPickup} onEntryModeChange={setEnteringPickup} onTextChange={value => { pickupTouched.current = true; setPickupAddressText(value); }} onChange={value => { pickupTouched.current = true; setPickupAddress(value); setPickupChanged(true); }} onContactChange={contact => { pickupTouched.current = true; setPickupContact(contact); setPickupChanged(true); }} disabled={saving || uploading} /><CatalogRequestState loading={savedPickups.loading} error={savedPickups.error} retry={savedPickups.reload} compact loadingLabel="Loading pickup addresses…" /></div>
             </div>
           </section>
-          <VariantEditor colors={colors} sizes={sizes} variants={variants} basePrice={effectiveAmount} priceRevision={priceRevision} quantity={quantity} quantityError={quantityError} defaultQuantity={defaultQuantity.current} onQuantityChange={changeQuantity} onOptionsChange={rebuildVariants} onChange={changeVariants} />
+          <VariantEditor colors={colors} sizes={sizes} variants={variants} basePrice={effectiveAmount} priceRevision={priceRevision} quantity={quantity} quantityError={quantityError} onQuantityChange={changeQuantity} onOptionsChange={rebuildVariants} onChange={changeVariants} />
         </div>
         <div className="space-y-6">
           <ProductImages media={media} onChange={setMedia} onError={setError} uploading={uploading} onUploadingChange={setUploading} />
